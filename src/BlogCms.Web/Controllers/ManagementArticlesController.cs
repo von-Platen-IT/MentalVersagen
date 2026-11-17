@@ -87,16 +87,15 @@ public sealed class ManagementArticlesController : ControllerBase
         var currentPage = Math.Max(1, page);
         var currentPageSize = Math.Clamp(pageSize, 1, MaxPageSize);
 
-        var all = await _articles.GetForManagementAsync(
-            authorId: null, statusFilter: status, search: query, cancellationToken);
+        var (pageItems, total) = await _articles.GetForManagementAsync(
+            authorId: null, statusFilter: status, search: query,
+            page: currentPage, pageSize: currentPageSize, cancellationToken: cancellationToken);
 
-        var items = all
-            .Skip((currentPage - 1) * currentPageSize)
-            .Take(currentPageSize)
+        var items = pageItems
             .Select(ArticleReadModel.FromEntity)
             .ToList();
 
-        return Ok(new PagedResponse<ArticleReadModel>(items, all.Count, currentPage, currentPageSize));
+        return Ok(new PagedResponse<ArticleReadModel>(items, total, currentPage, currentPageSize));
     }
 
     /// <summary>

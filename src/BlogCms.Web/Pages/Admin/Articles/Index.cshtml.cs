@@ -31,15 +31,26 @@ public class IndexModel : PageModel
         _userManager = userManager;
     }
 
+    private const int PageSize = 20;
+
     public IReadOnlyList<Article> Articles { get; private set; } = [];
 
     public IReadOnlyList<Category> Categories { get; private set; } = [];
+
+    public int TotalCount { get; private set; }
+
+    public int CurrentPage { get; private set; } = 1;
+
+    public int TotalPages => TotalCount == 0 ? 1 : (int)Math.Ceiling(TotalCount / (double)PageSize);
 
     [BindProperty(SupportsGet = true)]
     public string? Filter { get; set; }
 
     [BindProperty(SupportsGet = true)]
     public string? Search { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public int Page { get; set; } = 1;
 
     public bool IsAdmin => User.IsInRole(nameof(UserRole.Admin));
 
@@ -54,8 +65,14 @@ public class IndexModel : PageModel
             ? parsed
             : null;
 
+        CurrentPage = Math.Max(1, Page);
+
         Guid? authorFilter = IsAdmin ? null : CurrentUserId;
-        Articles = await _articles.GetForManagementAsync(authorFilter, statusFilter, Search);
+        var (items, total) = await _articles.GetForManagementAsync(
+            authorFilter, statusFilter, Search, CurrentPage, PageSize);
+
+        Articles = items;
+        TotalCount = total;
         Categories = await _categories.GetAllAsync();
     }
 

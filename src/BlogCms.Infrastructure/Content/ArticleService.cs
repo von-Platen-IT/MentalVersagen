@@ -96,18 +96,14 @@ public interface IArticleService
 
     Task<Article?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<Article>> GetForAdminAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>Articles the given author may manage (their own only).</summary>
-    Task<IReadOnlyList<Article>> GetForAuthorAsync(Guid authorId, CancellationToken cancellationToken = default);
-
     /// <summary>
-    /// Server-side filtered and searched list of articles for the admin/author
-    /// management table (/Admin/Articles).
+    /// Server-side filtered, searched and paged list of articles for the
+    /// admin/author management table (/Admin/Articles) and the management API.
+    /// Returns the page items together with the total number of matches.
     /// </summary>
-    Task<IReadOnlyList<Article>> GetForManagementAsync(
+    Task<(IReadOnlyList<Article> Items, int TotalCount)> GetForManagementAsync(
         Guid? authorId, ArticleStatus? statusFilter = null, string? search = null,
-        CancellationToken cancellationToken = default);
+        int page = 1, int pageSize = 20, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Tag>> GetAllTagsAsync(CancellationToken cancellationToken = default);
 
@@ -454,22 +450,15 @@ public sealed class ArticleService : IArticleService
             .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
     }
 
-    public Task<IReadOnlyList<Article>> GetForAdminAsync(CancellationToken cancellationToken = default)
-        => GetForManagementAsync(authorId: null, cancellationToken: cancellationToken);
-
-    public Task<IReadOnlyList<Article>> GetForAuthorAsync(
-        Guid authorId, CancellationToken cancellationToken = default)
-        => GetForManagementAsync(authorId: authorId, cancellationToken: cancellationToken);
-
-    public async Task<IReadOnlyList<Article>> GetForManagementAsync(
+    public async Task<(IReadOnlyList<Article> Items, int TotalCount)> GetForManagementAsync(
         Guid? authorId, ArticleStatus? statusFilter = null, string? search = null,
-        CancellationToken cancellationToken = default)
+        int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
+        var currentPage = Math.Max(1, page);
+        var currentPageSize = Math.Clamp(pageSize, 1, 200);
+
         var query = _db.Articles
             .AsNoTracking()
-            .Include(a => a.Author)
-            .Include(a => a.Category)
-            .Include(a => a.MediaAssets)
             .AsQueryable();
 
         if (authorId is not null)
@@ -491,9 +480,18 @@ public sealed class ArticleService : IArticleService
                 (a.Excerpt != null && a.Excerpt.ToLower().Contains(term)));
         }
 
-        return await query
+        var total = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .Include(a => a.Author)
+            .Include(a => a.Category)
+            .Include(a => a.MediaAssets)
             .OrderByDescending(a => a.UpdatedAt)
+            .Skip((currentPage - 1) * currentPageSize)
+            .Take(currentPageSize)
             .ToListAsync(cancellationToken);
+
+        return (items, total);
     }
 
     public async Task<IReadOnlyList<Tag>> GetAllTagsAsync(CancellationToken cancellationToken = default)

@@ -211,10 +211,31 @@ public class ArticleFeatureTests
 
         await service.CreateAsync(NewArticle("Fremd", otherAuthorId), []);
 
-        var result = await service.GetForAuthorAsync(authorId);
+        var (items, total) = await service.GetForManagementAsync(authorId);
 
-        Assert.Single(result);
-        Assert.Equal("Meins", result[0].Title);
+        Assert.Equal(1, total);
+        Assert.Single(items);
+        Assert.Equal("Meins", items[0].Title);
+    }
+
+    [Fact]
+    public async Task GetForManagement_PagesAndReportsTotal()
+    {
+        var db = TestDb.Create();
+        var service = Create(db);
+        var authorId = await AddUserAsync(db);
+
+        for (var i = 0; i < 7; i++)
+        {
+            await service.CreateAsync(NewArticle($"Artikel {i}", authorId), []);
+        }
+
+        var (page1, total) = await service.GetForManagementAsync(authorId, page: 1, pageSize: 5);
+        var (page2, _) = await service.GetForManagementAsync(authorId, page: 2, pageSize: 5);
+
+        Assert.Equal(7, total);
+        Assert.Equal(5, page1.Count);
+        Assert.Equal(2, page2.Count);
     }
 }
 
