@@ -106,6 +106,21 @@ und KI-Tools. Details: [`docs/05-management-api.md`](docs/05-management-api.md).
 | `Api__SwaggerUiEnabled` | `false` | Interaktive Swagger-Oberfläche unter `/swagger`; die maschinenlesbare Spec `/swagger/v1/swagger.json` bleibt immer erreichbar |
 | `Api__RateLimitPerMinute` | `60` | Anfragen-Limit pro Minute und Client-IP |
 
+#### Lastspitzen und Sicherheit (`.env`)
+
+| Parameter (`.env`) | Standard | Wirkung |
+|---|---|---|
+| `ViewCounts__FlushSeconds` | `30` | Intervall, in dem gepufferte Artikelaufrufe in die Datenbank geschrieben werden. Bei hartem Absturz können bis zu so viele Zählungen verloren gehen |
+| `Site__KnownProxies` | *(leer)* | Vertrauenswürdige Proxy-IPs (Komma-getrennt). Leer = jedem Proxy vertrauen (Startwarnung im Log) |
+| `Site__CookieSecure` | Produktion `true`, Entwicklung `false` | Setzt das `Secure`-Flag des Anmelde-Cookies immer |
+| `Media__MaxPixels` | `50000000` | Maximale Bildfläche (Breite × Höhe); größere Uploads werden abgelehnt |
+
+Antworten werden mit Brotli/Gzip komprimiert. Prüfen:
+
+```bash
+curl -H 'Accept-Encoding: br,gzip' -sI http://localhost:5080/ | grep -i content-encoding
+```
+
 ### Entwicklungs-Fakes (keine Credentials nötig)
 
 | Bereich | Verhalten im Dev-Modus |

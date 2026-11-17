@@ -350,11 +350,14 @@ Ereignisarten `null`.
 | ArticleId | Guid? (FK → Article) | betroffener Beitrag |
 | CommentId | Guid? (FK → Comment) | betroffener Kommentar (nur `CommentCreated`) |
 | RatingValue | enum? (`ThumbUp`, `ThumbDown`) | nur bei `ArticleRated` |
+| Count | int (Default 1) | Anzahl der Vorkommen; gebündelte Aufrufe werden als **eine** Zeile mit `Count = delta` geschrieben |
 | CreatedAt | DateTime | Ereigniszeitpunkt (UTC) |
 
-**Regeln:** Append-only (keine Updates). Sichtungen werden bei jedem Aufruf der
-Artikel-Detailseite gezählt. Bewertungen werden nur für Beiträge protokolliert
-(nicht für Kommentare). Indizes: `(ArticleId, EventType)` und `CreatedAt`.
+**Regeln:** Append-only (keine Updates). Sichtungen werden im Arbeitsspeicher
+gepuffert und vom `ViewCountFlushService` gebündelt geschrieben (eine Zeile pro
+Artikel und Flush-Intervall, `Count = delta`). Bewertungen werden nur für
+Beiträge protokolliert (nicht für Kommentare). Indizes: `(ArticleId, EventType)`
+und `CreatedAt`.
 
 > Datenschutz: IP-Adressen sind personenbezogene Daten. Die Speicherung erfolgt
 > zur Auswertung; eine Aufbewahrungs-/Löschstrategie ist vor Produktivbetrieb
