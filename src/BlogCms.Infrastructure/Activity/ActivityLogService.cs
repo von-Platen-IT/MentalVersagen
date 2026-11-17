@@ -72,10 +72,13 @@ public sealed class ActivityLogService : IActivityLogService
         var entries = await _db.ActivityLogEntries
             .AsNoTracking()
             .Where(e => e.CreatedAt >= fromUtc && e.CreatedAt < toUtc)
-            .Select(e => new { e.EventType, e.ArticleId, e.RatingValue, e.CreatedAt })
+            .Select(e => new { e.EventType, e.ArticleId, e.RatingValue, e.CreatedAt, e.Count })
             .ToListAsync(cancellationToken);
 
-        var totalViews = entries.Count(e => e.EventType == ActivityEventType.ArticleViewed);
+        // Buffered view rows carry a Count; sum it instead of counting rows.
+        var totalViews = entries
+            .Where(e => e.EventType == ActivityEventType.ArticleViewed)
+            .Sum(e => e.Count);
         var totalArticles = entries.Count(e => e.EventType == ActivityEventType.ArticleCreated);
         var totalComments = entries.Count(e => e.EventType == ActivityEventType.CommentCreated);
         var totalThumbUp = entries.Count(e =>
@@ -86,7 +89,7 @@ public sealed class ActivityLogService : IActivityLogService
         var viewCounts = entries
             .Where(e => e.EventType == ActivityEventType.ArticleViewed && e.ArticleId is not null)
             .GroupBy(e => e.ArticleId!.Value)
-            .Select(g => new { ArticleId = g.Key, Count = g.Count() })
+            .Select(g => new { ArticleId = g.Key, Count = g.Sum(x => x.Count) })
             .OrderByDescending(x => x.Count)
             .Take(10)
             .ToList();
@@ -130,7 +133,7 @@ public sealed class ActivityLogService : IActivityLogService
             .OrderBy(g => g.Key)
             .Select(g => new DailyActivity(
                 g.Key,
-                g.Count(x => x.EventType == ActivityEventType.ArticleViewed),
+                g.Where(x => x.EventType == ActivityEventType.ArticleViewed).Sum(x => x.Count),
                 g.Count(x => x.EventType == ActivityEventType.CommentCreated),
                 g.Count(x => x.EventType == ActivityEventType.ArticleCreated)))
             .ToList();
@@ -159,7 +162,7 @@ public sealed class ActivityLogService : IActivityLogService
             .Where(e => e.EventType == ActivityEventType.ArticleViewed
                         && e.ArticleId != null
                         && e.CreatedAt >= fromUtc && e.CreatedAt < toUtc)
-            .Select(e => new { e.ArticleId, e.CreatedAt })
+            .Select(e => new { e.ArticleId, e.CreatedAt, e.Count })
             .ToListAsync(cancellationToken);
 
         var ids = rows.Select(r => r.ArticleId!.Value).Distinct().ToList();
@@ -177,11 +180,11 @@ public sealed class ActivityLogService : IActivityLogService
                     a.Id,
                     a.Title,
                     a.ViewCount,
-                    mine.Count,
+                    mine.Sum(r => r.Count),
                     mine.Count == 0 ? null : mine.Max(r => r.CreatedAt),
                     mine.GroupBy(r => r.CreatedAt.Date)
                         .OrderBy(g => g.Key)
-                        .Select(g => new DailyViewCount(g.Key, g.Count()))
+                        .Select(g => new DailyViewCount(g.Key, g.Sum(r => r.Count)))
                         .ToList());
             })
             .OrderByDescending(h => h.PeriodViews)

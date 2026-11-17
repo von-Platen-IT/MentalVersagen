@@ -35,6 +35,11 @@ namespace BlogCms.Infrastructure.Data.Migrations
                     b.Property<Guid?>("CommentId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Count")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 

@@ -31,4 +31,11 @@ public class ActivityLogEntry : EntityBase
 
     /// <summary>Rating value, only set for <see cref="ActivityEventType.ArticleRated"/>.</summary>
     public RatingValue? RatingValue { get; set; }
+
+    /// <summary>
+    /// Number of occurrences this row represents. Buffered view counts are
+    /// flushed as a single row with <c>Count = delta</c>; all other events
+    /// keep the default of 1.
+    /// </summary>
+    public int Count { get; set; } = 1;
 }

@@ -173,6 +173,11 @@ builder.Services.AddScoped<ILinkListService, LinkListService>();
 // Activity log: unified recording of views, article/comment creation and ratings.
 builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
 
+// View counts are buffered in memory and flushed periodically so a page view
+// does not trigger a write query during traffic spikes.
+builder.Services.AddSingleton<IViewCounter, ViewCounter>();
+builder.Services.AddHostedService<ViewCountFlushService>();
+
 // Comments: moderation mode, blocklist filter and rate limiting are configurable.
 builder.Services.Configure<CommentOptions>(
     builder.Configuration.GetSection(CommentOptions.SectionName));

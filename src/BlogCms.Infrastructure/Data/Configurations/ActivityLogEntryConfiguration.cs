@@ -12,6 +12,11 @@ public class ActivityLogEntryConfiguration : IEntityTypeConfiguration<ActivityLo
         builder.Property(e => e.IpAddress)
             .HasMaxLength(45);
 
+        // Buffered view counts are stored as one row per article and flush
+        // interval; the default keeps every other event at a single occurrence.
+        builder.Property(e => e.Count)
+            .HasDefaultValue(1);
+
         // Keep the log entry when a user account is removed (anonymized soft-delete),
         // so historical aggregates stay intact.
         builder.HasOne(e => e.User)

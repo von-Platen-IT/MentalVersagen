@@ -22,6 +22,7 @@ public class DetailsModel : PageModel
     private readonly IMarkdownRenderer _markdownRenderer;
     private readonly IRatingService _ratings;
     private readonly IActivityLogService _activity;
+    private readonly IViewCounter _viewCounter;
     private readonly IMembershipService _membership;
     private readonly MembershipOptions _membershipOptions;
     private readonly UserManager<User> _userManager;
@@ -33,6 +34,7 @@ public class DetailsModel : PageModel
         IMarkdownRenderer markdownRenderer,
         IRatingService ratings,
         IActivityLogService activity,
+        IViewCounter viewCounter,
         IMembershipService membership,
         IOptions<MembershipOptions> membershipOptions,
         UserManager<User> userManager)
@@ -43,6 +45,7 @@ public class DetailsModel : PageModel
         _markdownRenderer = markdownRenderer;
         _ratings = ratings;
         _activity = activity;
+        _viewCounter = viewCounter;
         _membership = membership;
         _membershipOptions = membershipOptions.Value;
         _userManager = userManager;
@@ -130,10 +133,11 @@ public class DetailsModel : PageModel
 
         Article = article;
 
-        // Unified activity log: record the view only for published articles, not author previews.
+        // Buffered view counter: only published articles, not author previews.
+        // The actual database write happens in ViewCountFlushService.
         if (!IsPreview)
         {
-            await _activity.LogArticleViewAsync(article.Id, CurrentUserIdOrNull, HttpContext.GetClientIp());
+            _viewCounter.Add(article.Id);
         }
 
         TitleImageUrl = BlogCms.Web.Content.ArticleDisplay.ResolveTitleImage(article, _media);

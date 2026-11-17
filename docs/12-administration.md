@@ -160,6 +160,12 @@ Details zu Stripe, Webhook und Konfiguration:
 - **Aufrufverlauf pro Artikel:** „wie oft und wann“.
 - **Letzte Ereignisse:** chronologische Liste der Aktivitäten.
 
+> **Hinweis zu den Aufrufzahlen:** Seitenaufrufe werden im Arbeitsspeicher
+> gepuffert und erst alle `ViewCounts:FlushSeconds` Sekunden (Standard 30) in
+> die Datenbank geschrieben. Bei einem harten Absturz können daher bis zu
+> `FlushSeconds` Zählungen verloren gehen. Ein reguläres Herunterfahren flusht
+> die Zähler noch einmal.
+
 ---
 
 ## 10. Moderation (`/Moderation`)
