@@ -64,6 +64,25 @@ location / {
 > ```bash
 > Site__KnownProxies=172.18.0.3,172.18.0.4
 > ```
+>
+> **Startwarnung:** Ist `UseForwardedHeaders` aktiv und `KnownProxies` leer,
+> schreibt die Anwendung beim Start eine Warnung ins Log. Grund: Die
+> IP-basierten Drosseln (Kontakt, Newsletter, Kommentare) sind dann durch
+> einen gefälschten `X-Forwarded-For`-Header umgehbar.
+>
+> **Client-IP:** Sobald `KnownProxies` gesetzt ist, wertet
+> [`GetClientIp()`](../src/BlogCms.Web/Extensions/HttpContextExtensions.cs)
+> den `X-Forwarded-For`-Header nur noch aus, wenn die direkte Verbindung von
+> einem der eingetragenen Proxies kommt. Andernfalls wird die Socket-Adresse
+> verwendet.
+>
+> **nginx-Empfehlung:** `X-Forwarded-For` nicht mit `$proxy_add_x_forwarded_for`
+> durchreichen, sondern mit `$remote_addr` überschreiben, damit der Client den
+> Header nicht selbst vorbelegen kann:
+>
+> ```nginx
+> proxy_set_header X-Forwarded-For $remote_addr;
+> ```
 
 ## Verhalten im Überblick
 

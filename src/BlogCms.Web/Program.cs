@@ -358,6 +358,14 @@ if (apiOptions.AuthorId is null)
 // der interne Containername und Request.Scheme "http" — RSS-Feed und alle
 // E-Mail-Links zeigten dann ins Leere.
 var siteOptions = app.Services.GetRequiredService<IOptions<SiteOptions>>().Value;
+
+if (siteOptions.HasOpenProxyTrust)
+{
+    app.Logger.LogWarning(
+        "Site:KnownProxies ist leer, aber UseForwardedHeaders ist aktiv — es wird jedem Proxy " +
+        "vertraut. Die IP-Drosseln sind damit umgehbar. Bitte Site__KnownProxies setzen.");
+}
+
 if (siteOptions.UseForwardedHeaders)
 {
     var forwardedOptions = new ForwardedHeadersOptions

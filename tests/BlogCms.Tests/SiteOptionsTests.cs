@@ -87,6 +87,56 @@ public class SiteOptionsTests
         Assert.Equal("http://localhost:5041", context.GetPublicBaseUrl());
     }
 
+    [Fact]
+    public void HasOpenProxyTrust_TrueWhenForwardedHeadersOnWithoutKnownProxies()
+    {
+        var options = new SiteOptions { UseForwardedHeaders = true };
+
+        Assert.True(options.HasOpenProxyTrust);
+    }
+
+    [Fact]
+    public void HasOpenProxyTrust_FalseWhenKnownProxiesConfigured()
+    {
+        var options = new SiteOptions
+        {
+            UseForwardedHeaders = true,
+            KnownProxies = ["10.0.0.1"]
+        };
+
+        Assert.False(options.HasOpenProxyTrust);
+    }
+
+    [Fact]
+    public void HasOpenProxyTrust_FalseWhenForwardedHeadersDisabled()
+    {
+        var options = new SiteOptions { UseForwardedHeaders = false };
+
+        Assert.False(options.HasOpenProxyTrust);
+    }
+
+    [Fact]
+    public void GetClientIp_IgnoresForwardedHeaderFromUnknownProxy()
+    {
+        var options = new SiteOptions { KnownProxies = ["10.0.0.1"] };
+        var context = CreateContext(options);
+        context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("203.0.113.9");
+        context.Request.Headers["X-Forwarded-For"] = "1.2.3.4";
+
+        Assert.Equal("203.0.113.9", context.GetClientIp());
+    }
+
+    [Fact]
+    public void GetClientIp_UsesForwardedHeaderFromKnownProxy()
+    {
+        var options = new SiteOptions { KnownProxies = ["10.0.0.1"] };
+        var context = CreateContext(options);
+        context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("10.0.0.1");
+        context.Request.Headers["X-Forwarded-For"] = "1.2.3.4";
+
+        Assert.Equal("1.2.3.4", context.GetClientIp());
+    }
+
     private static DefaultHttpContext CreateContext(SiteOptions options)
     {
         var services = new ServiceCollection();

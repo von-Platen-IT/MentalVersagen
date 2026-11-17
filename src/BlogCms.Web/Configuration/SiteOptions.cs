@@ -41,6 +41,13 @@ public class SiteOptions
     public string[] KnownProxies { get; set; } = Array.Empty<string>();
 
     /// <summary>
+    /// True, wenn Forwarded-Header ausgewertet werden, aber kein vertrauenswürdiger
+    /// Proxy konfiguriert ist. In diesem Fall vertraut die Anwendung jedem Proxy —
+    /// die IP-basierten Drosseln sind dann umgehbar. Beim Start wird gewarnt.
+    /// </summary>
+    public bool HasOpenProxyTrust => UseForwardedHeaders && KnownProxies.Length == 0;
+
+    /// <summary>
     /// Normalisierte öffentliche Basis-URL ohne Trailing-Slash, z.B.
     /// "https://mentalversagen.de". Leer, wenn keine (gültige) URL
     /// konfiguriert ist — dann wird der Request ausgewertet.

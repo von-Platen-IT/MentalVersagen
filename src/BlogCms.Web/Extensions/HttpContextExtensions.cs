@@ -1,3 +1,4 @@
+using System.Net;
 using BlogCms.Web.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -13,20 +14,48 @@ public static class HttpContextExtensions
     /// Returns the client IP address. Prefers the first <c>X-Forwarded-For</c>
     /// entry (reverse proxy) and falls back to the socket address. May be
     /// <c>null</c> when the address cannot be determined.
+    ///
+    /// <para>When <see cref="SiteOptions.KnownProxies"/> is configured, the
+    /// forwarded header is only trusted if the direct connection comes from one
+    /// of those proxies. Otherwise a client could spoof its IP and bypass the
+    /// IP-based throttles.</para>
     /// </summary>
     public static string? GetClientIp(this HttpContext context)
     {
-        var forwarded = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(forwarded))
+        var remote = context.Connection.RemoteIpAddress;
+        var options = context.RequestServices.GetService<IOptions<SiteOptions>>()?.Value;
+
+        var trustForwarded = options is null
+            || options.KnownProxies.Length == 0
+            || (remote is not null && IsKnownProxy(options, remote));
+
+        if (trustForwarded)
         {
-            var first = forwarded.Split(',')[0].Trim();
-            if (first.Length > 0)
+            var forwarded = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(forwarded))
             {
-                return first;
+                var first = forwarded.Split(',')[0].Trim();
+                if (first.Length > 0)
+                {
+                    return first;
+                }
             }
         }
 
-        return context.Connection.RemoteIpAddress?.ToString();
+        return remote?.ToString();
+    }
+
+    private static bool IsKnownProxy(SiteOptions options, IPAddress remote)
+    {
+        foreach (var proxy in options.KnownProxies)
+        {
+            if (IPAddress.TryParse(proxy?.Trim(), out var address) && address.Equals(remote))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
