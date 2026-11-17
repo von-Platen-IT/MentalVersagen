@@ -32,6 +32,13 @@ public class ArticleConfiguration : IEntityTypeConfiguration<Article>
         builder.HasIndex(a => a.Slug)
             .IsUnique();
 
+        // Public lists filter on Status = Published and order by PublishedAt.
+        // A partial index keeps that hot path fast without indexing drafts.
+        // Enums are stored as strings (see AppDbContext), hence 'Published'.
+        builder.HasIndex(a => a.PublishedAt)
+            .HasDatabaseName("IX_Articles_Published")
+            .HasFilter("\"Status\" = 'Published' AND \"PublishedAt\" IS NOT NULL");
+
         // Articles always have a category; the system category "undefined" is the
         // fallback for articles saved without an explicit selection.
         builder.Property(a => a.CategoryId)

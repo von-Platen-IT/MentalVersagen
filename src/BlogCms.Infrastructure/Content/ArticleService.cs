@@ -3,6 +3,7 @@ using BlogCms.Domain.Enums;
 using BlogCms.Infrastructure.Data;
 using BlogCms.Infrastructure.Media;
 using Microsoft.EntityFrameworkCore;
+using NpgsqlTypes;
 
 namespace BlogCms.Infrastructure.Content;
 
@@ -302,10 +303,22 @@ public sealed class ArticleService : IArticleService
 
         if (searchTerm is not null)
         {
-            articles = articles.Where(a =>
-                a.Title.ToLower().Contains(searchTerm) ||
-                (a.Excerpt != null && a.Excerpt.ToLower().Contains(searchTerm)) ||
-                a.ContentMarkdown.ToLower().Contains(searchTerm));
+            // PostgreSQL full-text search uses the generated SearchVector column
+            // and its GIN index. The EF InMemory provider used by the tests does
+            // not support tsvector, so it keeps the previous LIKE-style search.
+            if (_db.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                var tsQuery = EF.Functions.WebSearchToTsQuery("german", searchTerm);
+                articles = articles.Where(a =>
+                    EF.Property<NpgsqlTsVector>(a, "SearchVector").Matches(tsQuery));
+            }
+            else
+            {
+                articles = articles.Where(a =>
+                    a.Title.ToLower().Contains(searchTerm) ||
+                    (a.Excerpt != null && a.Excerpt.ToLower().Contains(searchTerm)) ||
+                    a.ContentMarkdown.ToLower().Contains(searchTerm));
+            }
         }
 
         var total = await articles.CountAsync(cancellationToken);
