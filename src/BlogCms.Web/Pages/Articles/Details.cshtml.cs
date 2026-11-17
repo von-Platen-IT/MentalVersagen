@@ -19,7 +19,7 @@ public class DetailsModel : PageModel
     private readonly IArticleService _articles;
     private readonly ICommentService _comments;
     private readonly IMediaService _media;
-    private readonly IMarkdownRenderer _markdownRenderer;
+    private readonly IArticleHtmlCache _htmlCache;
     private readonly IRatingService _ratings;
     private readonly IActivityLogService _activity;
     private readonly IViewCounter _viewCounter;
@@ -31,7 +31,7 @@ public class DetailsModel : PageModel
         IArticleService articles,
         ICommentService comments,
         IMediaService media,
-        IMarkdownRenderer markdownRenderer,
+        IArticleHtmlCache htmlCache,
         IRatingService ratings,
         IActivityLogService activity,
         IViewCounter viewCounter,
@@ -42,7 +42,7 @@ public class DetailsModel : PageModel
         _articles = articles;
         _comments = comments;
         _media = media;
-        _markdownRenderer = markdownRenderer;
+        _htmlCache = htmlCache;
         _ratings = ratings;
         _activity = activity;
         _viewCounter = viewCounter;
@@ -156,7 +156,7 @@ public class DetailsModel : PageModel
 
         if (CanReadContent)
         {
-            ContentHtml = _markdownRenderer.ToSafeHtml(article.ContentMarkdown);
+            ContentHtml = _htmlCache.GetOrRender(article);
         }
 
         Images = await _media.GetForOwnerAsync(MediaOwnerType.Article, article.Id);

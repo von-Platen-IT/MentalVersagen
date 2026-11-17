@@ -155,6 +155,7 @@ builder.Services.AddScoped<IAppEmailSender>(serviceProvider =>
 
 // Content: Markdown rendering (sanitized), slug generation and article logic.
 builder.Services.AddSingleton<IMarkdownRenderer, MarkdownRenderer>();
+builder.Services.AddSingleton<IArticleHtmlCache, ArticleHtmlCache>();
 builder.Services.AddSingleton<ISlugGenerator, SlugGenerator>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
