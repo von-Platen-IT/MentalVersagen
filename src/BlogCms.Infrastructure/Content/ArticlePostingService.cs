@@ -6,6 +6,8 @@ using BlogCms.Infrastructure.Data;
 using BlogCms.Infrastructure.Media;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BlogCms.Infrastructure.Content;
 
@@ -36,19 +38,22 @@ public sealed class ArticlePostingService : IArticlePostingService
     private readonly IMediaService _media;
     private readonly IOEmbedService _oEmbed;
     private readonly IActivityLogService _activity;
+    private readonly ILogger<ArticlePostingService> _logger;
 
     public ArticlePostingService(
         AppDbContext db,
         IArticleService articles,
         IMediaService media,
         IOEmbedService oEmbed,
-        IActivityLogService activity)
+        IActivityLogService activity,
+        ILogger<ArticlePostingService>? logger = null)
     {
         _db = db;
         _articles = articles;
         _media = media;
         _oEmbed = oEmbed;
         _activity = activity;
+        _logger = logger ?? NullLogger<ArticlePostingService>.Instance;
     }
 
     public IReadOnlyList<PostError> Validate(ArticlePostRequest request, bool hasExistingImage) =>
@@ -115,6 +120,7 @@ public sealed class ArticlePostingService : IArticlePostingService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            _logger.LogError(ex, "Anlegen des Artikels ist fehlgeschlagen.");
             await RollbackAsync(tx, cancellationToken);
             return PostResult.Fail(new PostError(
                 PostError.GenericField, "Beim Speichern ist ein Fehler aufgetreten. Bitte erneut versuchen."));
@@ -185,6 +191,7 @@ public sealed class ArticlePostingService : IArticlePostingService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            _logger.LogError(ex, "Aktualisieren des Artikels {ArticleId} ist fehlgeschlagen.", articleId);
             await RollbackAsync(tx, cancellationToken);
             return PostResult.Fail(new PostError(
                 PostError.GenericField, "Beim Speichern ist ein Fehler aufgetreten. Bitte erneut versuchen."));
@@ -211,6 +218,7 @@ public sealed class ArticlePostingService : IArticlePostingService
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                _logger.LogWarning(ex, "oEmbed-Auflösung für {VideoUrl} fehlgeschlagen.", request.VideoUrl);
                 resolved = new OEmbedResult(VideoPlatform.Other, false, null, null);
             }
 

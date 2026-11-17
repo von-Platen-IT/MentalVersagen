@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Stripe;
 using CheckoutSessionCreateOptions = Stripe.Checkout.SessionCreateOptions;
@@ -17,10 +19,14 @@ namespace BlogCms.Infrastructure.Membership;
 public sealed class StripeMembershipService : IStripeMembershipService
 {
     private readonly MembershipOptions _options;
+    private readonly ILogger<StripeMembershipService> _logger;
 
-    public StripeMembershipService(IOptions<MembershipOptions> options)
+    public StripeMembershipService(
+        IOptions<MembershipOptions> options,
+        ILogger<StripeMembershipService>? logger = null)
     {
         _options = options.Value;
+        _logger = logger ?? NullLogger<StripeMembershipService>.Instance;
 
         if (!string.IsNullOrWhiteSpace(_options.SecretKey))
         {
@@ -94,12 +100,14 @@ public sealed class StripeMembershipService : IStripeMembershipService
 
             return MembershipStripeEventParser.Parse(stripeEvent.Id, stripeEvent.Type, json);
         }
-        catch (StripeException)
+        catch (StripeException ex)
         {
+            _logger.LogWarning(ex, "Stripe-Webhook-Signatur konnte nicht geprüft werden.");
             return null;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.LogError(ex, "Stripe-Webhook-Ereignis konnte nicht verarbeitet werden.");
             return null;
         }
     }
@@ -132,8 +140,9 @@ public sealed class StripeMembershipService : IStripeMembershipService
                 subscription.CancelAtPeriodEnd,
                 planId);
         }
-        catch (StripeException)
+        catch (StripeException ex)
         {
+            _logger.LogWarning(ex, "Stripe-Abo {SubscriptionId} konnte nicht geladen werden.", subscriptionId);
             return null;
         }
     }
