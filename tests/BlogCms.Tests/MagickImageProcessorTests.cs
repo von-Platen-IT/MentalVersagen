@@ -12,8 +12,14 @@ namespace BlogCms.Tests;
 /// </summary>
 public class MagickImageProcessorTests
 {
-    private static MagickImageProcessor CreateProcessor(bool convertToWebP = true, int maxEdge = 1600) =>
-        new(Options.Create(new MediaOptions { ConvertToWebP = convertToWebP, MaxEdgePixels = maxEdge }));
+    private static MagickImageProcessor CreateProcessor(
+        bool convertToWebP = true, int maxEdge = 1600, long maxPixels = 50_000_000) =>
+        new(Options.Create(new MediaOptions
+        {
+            ConvertToWebP = convertToWebP,
+            MaxEdgePixels = maxEdge,
+            MaxPixels = maxPixels
+        }));
 
     private static byte[] CreatePng(int width, int height)
     {
@@ -86,5 +92,28 @@ public class MagickImageProcessorTests
         var result = await processor.ProcessAsync(input);
 
         Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task ImageAbovePixelLimit_IsRejected()
+    {
+        // 100 × 100 = 10,000 pixels, but the limit is 5,000.
+        var processor = CreateProcessor(maxPixels: 5_000);
+        using var input = new MemoryStream(CreatePng(100, 100));
+
+        var result = await processor.ProcessAsync(input);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task ImageWithinPixelLimit_IsAccepted()
+    {
+        var processor = CreateProcessor(maxPixels: 20_000);
+        using var input = new MemoryStream(CreatePng(100, 100));
+
+        var result = await processor.ProcessAsync(input);
+
+        Assert.NotNull(result);
     }
 }

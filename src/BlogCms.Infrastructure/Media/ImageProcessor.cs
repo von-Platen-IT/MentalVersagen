@@ -39,6 +39,13 @@ public sealed class MagickImageProcessor : IImageProcessor
     public MagickImageProcessor(IOptions<MediaOptions> options)
     {
         _options = options.Value;
+
+        // Global safety net: cap the memory and pixel area Magick.NET may use.
+        // The per-image check below rejects oversized images before decoding.
+        // The area cap is deliberately generous and independent of the
+        // configurable per-image limit, so it never interferes with valid images.
+        ResourceLimits.Memory = 256_000_000;
+        ResourceLimits.Area = 100_000_000;
     }
 
     public Task<ProcessedImage?> ProcessAsync(Stream input, CancellationToken cancellationToken = default)
@@ -52,6 +59,25 @@ public sealed class MagickImageProcessor : IImageProcessor
     {
         try
         {
+            // The header is enough to know the dimensions. Reject decompression
+            // bombs before the full pixel buffer is allocated.
+            if (!input.CanSeek)
+            {
+                using var buffer = new MemoryStream();
+                input.CopyTo(buffer);
+                buffer.Position = 0;
+                return Process(buffer);
+            }
+
+            var info = new MagickImageInfo(input);
+            var pixels = (long)info.Width * info.Height;
+            if (pixels > _options.MaxPixels)
+            {
+                return null;
+            }
+
+            input.Position = 0;
+
             using var image = new MagickImage(input);
 
             if (!AllowedFormats.Contains(image.Format))

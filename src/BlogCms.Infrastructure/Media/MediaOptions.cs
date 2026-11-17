@@ -17,6 +17,13 @@ public sealed class MediaOptions
     /// <summary>Images are resized so that neither edge exceeds this value.</summary>
     public int MaxEdgePixels { get; set; } = 1600;
 
+    /// <summary>
+    /// Maximum number of pixels (width × height) an uploaded image may have.
+    /// Rejects decompression bombs before the full image is decoded.
+    /// Default: 50 megapixels.
+    /// </summary>
+    public long MaxPixels { get; set; } = 50_000_000;
+
     /// <summary>Convert non-GIF images to WebP to reduce file size.</summary>
     public bool ConvertToWebP { get; set; } = true;
 
