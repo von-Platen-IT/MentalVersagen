@@ -91,6 +91,8 @@ public sealed class RatingService : IRatingService
             : await _db.Ratings.FirstOrDefaultAsync(
                 r => r.UserId == userId && r.CommentId == commentId, cancellationToken);
 
+        var removed = false;
+
         if (rating is null)
         {
             rating = new Rating
@@ -107,8 +109,7 @@ public sealed class RatingService : IRatingService
         {
             // Toggle: a repeated click on the same thumb withdraws the rating.
             _db.Ratings.Remove(rating);
-            await _db.SaveChangesAsync(cancellationToken);
-            return new RatingResult(true, null, null);
+            removed = true;
         }
         else
         {
@@ -116,8 +117,41 @@ public sealed class RatingService : IRatingService
             rating.UpdatedAt = DateTime.UtcNow;
         }
 
-        await _db.SaveChangesAsync(cancellationToken);
-        return RatingResult.Ok(rating);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Concurrent request created the same rating first (unique index).
+            // Detach our failed entity and apply the value to the existing row.
+            _db.Entry(rating).State = EntityState.Detached;
+
+            var existing = articleId is not null
+                ? await _db.Ratings.FirstOrDefaultAsync(
+                    r => r.UserId == userId && r.ArticleId == articleId, cancellationToken)
+                : await _db.Ratings.FirstOrDefaultAsync(
+                    r => r.UserId == userId && r.CommentId == commentId, cancellationToken);
+
+            if (existing is null)
+            {
+                return RatingResult.Fail("Die Bewertung konnte nicht gespeichert werden.");
+            }
+
+            if (existing.Value == value)
+            {
+                _db.Ratings.Remove(existing);
+                await _db.SaveChangesAsync(cancellationToken);
+                return new RatingResult(true, null, null);
+            }
+
+            existing.Value = value;
+            existing.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync(cancellationToken);
+            return RatingResult.Ok(existing);
+        }
+
+        return removed ? new RatingResult(true, null, null) : RatingResult.Ok(rating);
     }
 
     public async Task<RatingSummary> GetArticleSummaryAsync(
