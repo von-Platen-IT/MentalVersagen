@@ -273,6 +273,9 @@ builder.Services.Configure<ContactOptions>(
     builder.Configuration.GetSection(ContactOptions.SectionName));
 builder.Services.AddSingleton<IContactThrottle, MemoryCacheContactThrottle>();
 
+// Newsletter sign-up: captcha + honeypot + IP throttle (see Subscribe page).
+builder.Services.AddSingleton<INewsletterThrottle, MemoryCacheNewsletterThrottle>();
+
 // Drosselung der Passwort-Reset-Anfragen: verhindert Mail-Flooding und das
 // schnelle Durchprobieren von E-Mail-Adressen über das Formular.
 builder.Services.AddSingleton<IPasswordResetThrottle, MemoryCachePasswordResetThrottle>();

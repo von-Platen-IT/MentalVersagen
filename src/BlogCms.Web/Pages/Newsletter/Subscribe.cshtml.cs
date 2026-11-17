@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using BlogCms.Web.Extensions;
+using BlogCms.Web.Security;
 using BlogCms.Domain.Entities;
+using BlogCms.Infrastructure.Captcha;
 using BlogCms.Infrastructure.Email;
 using BlogCms.Infrastructure.Newsletter;
 using Microsoft.AspNetCore.Identity;
@@ -14,17 +16,23 @@ public class SubscribeModel : PageModel
     private readonly INewsletterService _newsletterService;
     private readonly IAppEmailSender _emailSender;
     private readonly UserManager<User> _userManager;
+    private readonly ICaptchaService _captcha;
+    private readonly INewsletterThrottle _throttle;
     private readonly ILogger<SubscribeModel> _logger;
 
     public SubscribeModel(
         INewsletterService newsletterService,
         IAppEmailSender emailSender,
         UserManager<User> userManager,
+        ICaptchaService captcha,
+        INewsletterThrottle throttle,
         ILogger<SubscribeModel> logger)
     {
         _newsletterService = newsletterService;
         _emailSender = emailSender;
         _userManager = userManager;
+        _captcha = captcha;
+        _throttle = throttle;
         _logger = logger;
     }
 
@@ -34,16 +42,56 @@ public class SubscribeModel : PageModel
     [Display(Name = "E-Mail")]
     public string Email { get; set; } = string.Empty;
 
+    /// <summary>Answer to the arithmetic captcha question.</summary>
+    [BindProperty]
+    [Display(Name = "Sicherheitsabfrage")]
+    public string? CaptchaAnswer { get; set; }
+
+    /// <summary>Signed token carrying the expected captcha answer.</summary>
+    [BindProperty]
+    public string? CaptchaToken { get; set; }
+
+    /// <summary>Honeypot field: hidden from humans, must stay empty.</summary>
+    [BindProperty]
+    public string? ExtraField { get; set; }
+
+    public string CaptchaQuestion { get; private set; } = string.Empty;
+
     public string? Message { get; private set; }
 
     public void OnGet()
     {
+        IssueCaptcha();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        // Drosselung: begrenzt die Anmeldeversuche pro IP-Adresse. Bei
+        // Überschreitung gibt es eine neutrale Erfolgsmeldung, damit ein Bot
+        // keinen Hinweis auf die Sperre erhält.
+        if (!_throttle.TryAcquire(HttpContext.GetClientIp()))
+        {
+            Message = "Fast fertig: Bitte bestätige den Link in der soeben gesendeten E-Mail.";
+            IssueCaptcha();
+            ModelState.Clear();
+            return Page();
+        }
+
+        // Honeypot: Bots füllen jedes Feld. Erfolg vortäuschen, nichts versenden.
+        if (!string.IsNullOrWhiteSpace(ExtraField))
+        {
+            _logger.LogWarning("Newsletter-Anmeldung: Honeypot ausgelöst, Anfrage verworfen.");
+            Message = "Fast fertig: Bitte bestätige den Link in der soeben gesendeten E-Mail.";
+            IssueCaptcha();
+            ModelState.Clear();
+            return Page();
+        }
+
+        ValidateCaptcha();
+
         if (!ModelState.IsValid)
         {
+            IssueCaptcha();
             return Page();
         }
 
@@ -88,5 +136,35 @@ public class SubscribeModel : PageModel
 
         ModelState.Clear();
         return Page();
+    }
+
+    private void IssueCaptcha()
+    {
+        var challenge = _captcha.Issue();
+        CaptchaQuestion = challenge.Question;
+        CaptchaToken = challenge.Token;
+        CaptchaAnswer = null;
+
+        ModelState.Remove(nameof(CaptchaToken));
+        ModelState.Remove(nameof(CaptchaAnswer));
+    }
+
+    private void ValidateCaptcha()
+    {
+        var result = _captcha.Validate(CaptchaToken, CaptchaAnswer);
+        if (result == CaptchaResult.Valid)
+        {
+            return;
+        }
+
+        var message = result switch
+        {
+            CaptchaResult.TooFast => "Bitte nimm dir einen Moment Zeit für die Sicherheitsabfrage.",
+            CaptchaResult.Expired => "Die Sicherheitsabfrage ist abgelaufen. Bitte löse die neue Aufgabe.",
+            CaptchaResult.InvalidToken => "Die Sicherheitsabfrage ist ungültig. Bitte löse die neue Aufgabe.",
+            _ => "Die Antwort auf die Sicherheitsabfrage ist nicht korrekt."
+        };
+
+        ModelState.AddModelError(nameof(CaptchaAnswer), message);
     }
 }

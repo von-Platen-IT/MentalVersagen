@@ -77,6 +77,16 @@
             <input asp-for="Email" class="form-control" autocomplete="email" />
             <span asp-validation-for="Email" class="mv-text-danger"></span>
         </div>
+        <div class="mb-3">
+            <label asp-for="CaptchaAnswer" class="form-label">@Model.CaptchaQuestion</label>
+            <input asp-for="CaptchaAnswer" class="form-control" autocomplete="off" inputmode="numeric" />
+            <span asp-validation-for="CaptchaAnswer" class="mv-text-danger"></span>
+            <input type="hidden" asp-for="CaptchaToken" />
+        </div>
+        <div style="position:absolute;left:-9999px;" aria-hidden="true">
+            <label asp-for="ExtraField">Bitte leer lassen</label>
+            <input asp-for="ExtraField" tabindex="-1" autocomplete="off" />
+        </div>
         <button type="submit" class="btn btn-primary">Abonnieren</button>
     </form>
 
