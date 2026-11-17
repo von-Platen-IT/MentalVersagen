@@ -84,6 +84,21 @@ location / {
 > proxy_set_header X-Forwarded-For $remote_addr;
 > ```
 
+## Anmelde-Cookie absichern
+
+Das Anmelde-Cookie ist immer `HttpOnly` und `SameSite=Lax`. Das `Secure`-Flag
+ist in Produktion standardmäßig aktiv und in der Entwicklung aus, damit die
+Anmeldung lokal über HTTP funktioniert. Explizit steuern:
+
+```bash
+# .env
+Site__CookieSecure=true
+```
+
+> **Hinweis:** `Secure=true` setzt voraus, dass die Seite über HTTPS erreichbar
+> ist. Hinter einem Reverse Proxy muss `X-Forwarded-Proto` korrekt gesetzt sein
+> (siehe oben), sonst kann die Anmeldung fehlschlagen.
+
 ## Verhalten im Überblick
 
 | Szenario | Ergebnis (Feed-Adresse) |

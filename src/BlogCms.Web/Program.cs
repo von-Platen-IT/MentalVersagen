@@ -24,6 +24,7 @@ using BlogCms.Web.Security;
 using BlogCms.Web.Seo;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -97,6 +98,12 @@ builder.Services
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
 
+// Anmelde-Cookie absichern: HttpOnly, SameSite=Lax und (in Produktion) Secure.
+// In der Entwicklung ist Secure standardmäßig aus, damit HTTP lokal funktioniert;
+// über Site__CookieSecure lässt sich das explizit steuern.
+var cookieSecure = builder.Configuration.GetValue<bool?>("Site:CookieSecure")
+    ?? !builder.Environment.IsDevelopment();
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
@@ -104,6 +111,11 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.SlidingExpiration = true;
     options.ExpireTimeSpan = TimeSpan.FromDays(14);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = cookieSecure
+        ? CookieSecurePolicy.Always
+        : CookieSecurePolicy.SameAsRequest;
 });
 
 // Management-API: eigener API-Key-Authentifizierungsweg neben der Cookie-Auth der

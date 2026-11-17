@@ -28,6 +28,7 @@ public class SiteOptionsTests
         Assert.Equal(string.Empty, options.NormalizedPublicBaseUrl);
         Assert.True(options.UseForwardedHeaders);
         Assert.Empty(options.KnownProxies);
+        Assert.True(options.CookieSecure);
     }
 
     [Theory]

@@ -41,6 +41,14 @@ public class SiteOptions
     public string[] KnownProxies { get; set; } = Array.Empty<string>();
 
     /// <summary>
+    /// Setzt das <c>Secure</c>-Flag des Anmelde-Cookies immer (Standard in
+    /// Produktion). In der Entwicklung ist der Standard <c>false</c>, damit die
+    /// Anmeldung auch über HTTP funktioniert. Explizit über
+    /// <c>Site__CookieSecure</c> steuerbar.
+    /// </summary>
+    public bool CookieSecure { get; set; } = true;
+
+    /// <summary>
     /// True, wenn Forwarded-Header ausgewertet werden, aber kein vertrauenswürdiger
     /// Proxy konfiguriert ist. In diesem Fall vertraut die Anwendung jedem Proxy —
     /// die IP-basierten Drosseln sind dann umgehbar. Beim Start wird gewarnt.
