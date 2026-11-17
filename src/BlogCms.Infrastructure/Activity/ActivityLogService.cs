@@ -67,45 +67,54 @@ public sealed class ActivityLogService : IActivityLogService
     public async Task<ActivityOverview> GetOverviewAsync(
         DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
     {
-        // Pull the minimal projection for the range and aggregate in memory; the
-        // volume is small (a side feature) and this keeps the query provider-agnostic.
-        var entries = await _db.ActivityLogEntries
+        // Aggregate in the database: only the small result sets are materialised.
+        var range = _db.ActivityLogEntries
             .AsNoTracking()
-            .Where(e => e.CreatedAt >= fromUtc && e.CreatedAt < toUtc)
-            .Select(e => new { e.EventType, e.ArticleId, e.RatingValue, e.CreatedAt, e.Count })
+            .Where(e => e.CreatedAt >= fromUtc && e.CreatedAt < toUtc);
+
+        var totals = await range
+            .GroupBy(e => e.EventType)
+            .Select(g => new { EventType = g.Key, Count = g.Sum(x => x.Count) })
             .ToListAsync(cancellationToken);
 
-        // Buffered view rows carry a Count; sum it instead of counting rows.
-        var totalViews = entries
-            .Where(e => e.EventType == ActivityEventType.ArticleViewed)
-            .Sum(e => e.Count);
-        var totalArticles = entries.Count(e => e.EventType == ActivityEventType.ArticleCreated);
-        var totalComments = entries.Count(e => e.EventType == ActivityEventType.CommentCreated);
-        var totalThumbUp = entries.Count(e =>
-            e.EventType == ActivityEventType.ArticleRated && e.RatingValue == RatingValue.ThumbUp);
-        var totalThumbDown = entries.Count(e =>
-            e.EventType == ActivityEventType.ArticleRated && e.RatingValue == RatingValue.ThumbDown);
+        int TotalOf(ActivityEventType type) =>
+            totals.Where(x => x.EventType == type).Sum(x => x.Count);
 
-        var viewCounts = entries
-            .Where(e => e.EventType == ActivityEventType.ArticleViewed && e.ArticleId is not null)
+        var totalViews = TotalOf(ActivityEventType.ArticleViewed);
+        var totalArticles = TotalOf(ActivityEventType.ArticleCreated);
+        var totalComments = TotalOf(ActivityEventType.CommentCreated);
+
+        var ratingTotals = await range
+            .Where(e => e.EventType == ActivityEventType.ArticleRated)
+            .GroupBy(e => e.RatingValue)
+            .Select(g => new { RatingValue = g.Key, Count = g.Sum(x => x.Count) })
+            .ToListAsync(cancellationToken);
+
+        var totalThumbUp = ratingTotals
+            .Where(x => x.RatingValue == RatingValue.ThumbUp).Sum(x => x.Count);
+        var totalThumbDown = ratingTotals
+            .Where(x => x.RatingValue == RatingValue.ThumbDown).Sum(x => x.Count);
+
+        var viewCounts = await range
+            .Where(e => e.EventType == ActivityEventType.ArticleViewed && e.ArticleId != null)
             .GroupBy(e => e.ArticleId!.Value)
             .Select(g => new { ArticleId = g.Key, Count = g.Sum(x => x.Count) })
             .OrderByDescending(x => x.Count)
             .Take(10)
-            .ToList();
+            .ToListAsync(cancellationToken);
 
-        var ratingCounts = entries
-            .Where(e => e.EventType == ActivityEventType.ArticleRated && e.ArticleId is not null)
+        var ratingCounts = await range
+            .Where(e => e.EventType == ActivityEventType.ArticleRated && e.ArticleId != null)
             .GroupBy(e => e.ArticleId!.Value)
             .Select(g => new
             {
                 ArticleId = g.Key,
-                Up = g.Count(x => x.RatingValue == RatingValue.ThumbUp),
-                Down = g.Count(x => x.RatingValue == RatingValue.ThumbDown)
+                Up = g.Sum(x => x.RatingValue == RatingValue.ThumbUp ? x.Count : 0),
+                Down = g.Sum(x => x.RatingValue == RatingValue.ThumbDown ? x.Count : 0)
             })
             .OrderByDescending(x => x.Up)
             .Take(10)
-            .ToList();
+            .ToListAsync(cancellationToken);
 
         var articleIds = viewCounts.Select(x => x.ArticleId)
             .Concat(ratingCounts.Select(x => x.ArticleId))
@@ -128,19 +137,23 @@ public sealed class ActivityLogService : IActivityLogService
             .Select(x => new ArticleRatingActivity(x.ArticleId, TitleOf(x.ArticleId), x.Up, x.Down))
             .ToList();
 
-        var daily = entries
+        var dailyRows = await range
             .GroupBy(e => e.CreatedAt.Date)
-            .OrderBy(g => g.Key)
-            .Select(g => new DailyActivity(
-                g.Key,
-                g.Where(x => x.EventType == ActivityEventType.ArticleViewed).Sum(x => x.Count),
-                g.Count(x => x.EventType == ActivityEventType.CommentCreated),
-                g.Count(x => x.EventType == ActivityEventType.ArticleCreated)))
+            .Select(g => new
+            {
+                Date = g.Key,
+                Views = g.Where(x => x.EventType == ActivityEventType.ArticleViewed).Sum(x => x.Count),
+                Comments = g.Where(x => x.EventType == ActivityEventType.CommentCreated).Sum(x => x.Count),
+                Articles = g.Where(x => x.EventType == ActivityEventType.ArticleCreated).Sum(x => x.Count)
+            })
+            .OrderBy(x => x.Date)
+            .ToListAsync(cancellationToken);
+
+        var daily = dailyRows
+            .Select(x => new DailyActivity(x.Date, x.Views, x.Comments, x.Articles))
             .ToList();
 
-        var recent = await _db.ActivityLogEntries
-            .AsNoTracking()
-            .Where(e => e.CreatedAt >= fromUtc && e.CreatedAt < toUtc)
+        var recent = await range
             .Include(e => e.Article)
             .Include(e => e.User)
             .OrderByDescending(e => e.CreatedAt)
@@ -155,37 +168,56 @@ public sealed class ActivityLogService : IActivityLogService
     public async Task<IReadOnlyList<ArticleViewHistory>> GetArticleViewHistoryAsync(
         DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
     {
-        // Same aggregation style as GetOverviewAsync: pull the minimal rows and
-        // aggregate in memory — the volume is small and provider-agnostic.
-        var rows = await _db.ActivityLogEntries
+        var range = _db.ActivityLogEntries
             .AsNoTracking()
             .Where(e => e.EventType == ActivityEventType.ArticleViewed
                         && e.ArticleId != null
-                        && e.CreatedAt >= fromUtc && e.CreatedAt < toUtc)
-            .Select(e => new { e.ArticleId, e.CreatedAt, e.Count })
+                        && e.CreatedAt >= fromUtc && e.CreatedAt < toUtc);
+
+        var grouped = await range
+            .GroupBy(e => e.ArticleId!.Value)
+            .Select(g => new
+            {
+                ArticleId = g.Key,
+                PeriodViews = g.Sum(x => x.Count),
+                LastViewedAt = (DateTime?)g.Max(x => x.CreatedAt)
+            })
             .ToListAsync(cancellationToken);
 
-        var ids = rows.Select(r => r.ArticleId!.Value).Distinct().ToList();
+        var ids = grouped.Select(g => g.ArticleId).ToList();
         var articles = await _db.Articles
             .AsNoTracking()
             .Where(a => ids.Contains(a.Id))
             .Select(a => new { a.Id, a.Title, a.ViewCount })
             .ToListAsync(cancellationToken);
 
+        var dailyRows = await range
+            .GroupBy(e => new { e.ArticleId, e.CreatedAt.Date })
+            .Select(g => new
+            {
+                ArticleId = g.Key.ArticleId!.Value,
+                Date = g.Key.Date,
+                Views = g.Sum(x => x.Count)
+            })
+            .ToListAsync(cancellationToken);
+
         return articles
             .Select(a =>
             {
-                var mine = rows.Where(r => r.ArticleId == a.Id).ToList();
+                var summary = grouped.First(g => g.ArticleId == a.Id);
+                var daily = dailyRows
+                    .Where(d => d.ArticleId == a.Id)
+                    .OrderBy(d => d.Date)
+                    .Select(d => new DailyViewCount(d.Date, d.Views))
+                    .ToList();
+
                 return new ArticleViewHistory(
                     a.Id,
                     a.Title,
                     a.ViewCount,
-                    mine.Sum(r => r.Count),
-                    mine.Count == 0 ? null : mine.Max(r => r.CreatedAt),
-                    mine.GroupBy(r => r.CreatedAt.Date)
-                        .OrderBy(g => g.Key)
-                        .Select(g => new DailyViewCount(g.Key, g.Sum(r => r.Count)))
-                        .ToList());
+                    summary.PeriodViews,
+                    summary.LastViewedAt,
+                    daily);
             })
             .OrderByDescending(h => h.PeriodViews)
             .ThenByDescending(h => h.OverallViews)
