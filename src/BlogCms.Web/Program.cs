@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using BlogCms.Domain.Entities;
@@ -29,6 +30,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
@@ -53,6 +55,24 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.AddMemoryCache(options =>
 {
     options.SizeLimit = 10_000;
+});
+
+// Response compression (Brotli/Gzip) for HTML, JSON, CSS, JS and SVG.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
+        ["application/json", "image/svg+xml"]);
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
+builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
 });
 
 // Management-API: statischer API-Key, Autorzuordnung, Swagger-UI-Sichtbarkeit und
@@ -410,6 +430,9 @@ if (siteOptions.UseForwardedHeaders)
 
     app.UseForwardedHeaders(forwardedOptions);
 }
+
+// Compress responses early so static files and Razor output benefit.
+app.UseResponseCompression();
 
 if (!app.Environment.IsDevelopment())
 {
