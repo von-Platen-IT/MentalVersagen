@@ -17,9 +17,10 @@
     <form method="post" enctype="multipart/form-data" id="articleForm">
         <partial name="_ArticleForm" model="Model.Input" />
 
-        <div class="mv-create__actions d-flex flex-wrap gap-2 mt-4">
+        <div class="mv-create__actions mv-create__actions--sticky d-flex flex-wrap gap-2 mt-4">
             <button type="submit" asp-page-handler="Publish" class="btn btn-primary">Sofort veröffentlichen</button>
             <button type="submit" asp-page-handler="SaveDraft" class="btn btn-outline-secondary">Als Entwurf speichern</button>
+            <button type="button" class="btn btn-outline-secondary" data-scroll-preview>Vorschau ansehen</button>
             <a class="btn btn-outline-secondary ms-auto" asp-page="/Admin/Articles/Index">Abbrechen</a>
         </div>
     </form>

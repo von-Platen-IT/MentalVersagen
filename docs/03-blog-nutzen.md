@@ -70,8 +70,8 @@ Link teilen — ohne Login und ohne JavaScript.
 **So speicherst du eine Auswahl als Lesezeichen:**
 
 1. Auf der Startseite Kategorie, Hashtag und Sortierung wählen.
-2. Auf **„Diese Auswahl als Lesezeichen speichern“** klicken — die aktuelle
-   URL wird in die Zwischenablage kopiert.
+2. Auf das **Lesezeichen-Icon** in der Filterzeile klicken (der Hover-Text
+   erklärt die Funktion) — die aktuelle URL wird in die Zwischenablage kopiert.
 3. Im Browser ein Lesezeichen anlegen und die kopierte URL einfügen.
 4. Beim nächsten Aufruf öffnet sich die Liste direkt mit denselben Filtern.
 

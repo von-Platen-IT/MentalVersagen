@@ -244,45 +244,122 @@
         editor.codemirror.replaceSelection('[▶ Video ansehen](' + url + ')');
     }
 
-    // EasyMDE ruft previewRender synchron auf. Wir liefern daher den zuletzt
-    // bekannten (server-gerenderten) Stand zurück und aktualisieren die Vorschau
-    // entprellt per Fetch, sobald die Antwort da ist.
-    var previewCache = '';
-    var previewTimer = null;
-    var previewTarget = null;
-
-    function schedulePreview(plainText, preview) {
-        previewTarget = preview;
-        if (previewTimer) {
-            window.clearTimeout(previewTimer);
-        }
-        previewTimer = window.setTimeout(function () {
-            fetch('/api/markdown/preview', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                    'RequestVerificationToken': token
-                },
-                body: 'markdown=' + encodeURIComponent(plainText || '')
-            })
-                .then(function (response) {
-                    return response.ok ? response.json() : { html: '' };
-                })
-                .then(function (result) {
-                    previewCache = result.html || '';
-                    if (previewTarget) {
-                        previewTarget.innerHTML = previewCache;
-                    }
-                })
-                .catch(function () {
-                    // Fehler ignorieren: Die Vorschau bleibt beim letzten Stand.
-                });
-        }, 250);
+    // --- Clientseitige Markdown-Vorschau (kein Server-Roundtrip) -----------
+    // Relative Bildpfade (z. B. "uploads/bild.webp") werden auf die Wurzel
+    // bezogen, damit sie in der Vorschau genauso laden wie im späteren Artikel.
+    function absolutizeImages(html) {
+        var container = document.createElement('div');
+        container.innerHTML = html;
+        container.querySelectorAll('img[src]').forEach(function (img) {
+            var src = img.getAttribute('src') || '';
+            if (src && !/^(https?:)?\/\//i.test(src) && src.charAt(0) !== '/') {
+                img.src = '/' + src.replace(/^\.?\//, '');
+            }
+        });
+        return container.innerHTML;
     }
 
-    function renderPreview(plainText, preview) {
-        schedulePreview(plainText, preview);
-        return previewCache;
+    function renderMarkdown(text) {
+        var html;
+        if (window.marked && typeof window.marked.parse === 'function') {
+            html = window.marked.parse(text || '');
+        } else {
+            // Fallback: Text sicher als Absatz ausgeben.
+            var div = document.createElement('div');
+            div.textContent = text || '';
+            html = '<p>' + div.innerHTML.replace(/\n/g, '<br>') + '</p>';
+        }
+        return absolutizeImages(html);
+    }
+
+    // --- Live-Vorschau der gesamten Beitragseingabe ------------------------
+    var previewRoot = document.querySelector('[data-live-preview]');
+    var previewTitle = previewRoot ? previewRoot.querySelector('[data-preview-title]') : null;
+    var previewExcerpt = previewRoot ? previewRoot.querySelector('[data-preview-excerpt]') : null;
+    var previewContent = previewRoot ? previewRoot.querySelector('[data-preview-content]') : null;
+    var previewCategory = previewRoot ? previewRoot.querySelector('[data-preview-category]') : null;
+    var previewOrigin = previewRoot ? previewRoot.querySelector('[data-preview-origin]') : null;
+    var previewImage = previewRoot ? previewRoot.querySelector('[data-preview-image]') : null;
+    var previewImageSrc = previewRoot ? previewRoot.querySelector('[data-preview-image-src]') : null;
+
+    function fieldValue(id) {
+        var field = document.getElementById(id);
+        return field ? field.value : '';
+    }
+
+    function selectedText(id) {
+        var field = document.getElementById(id);
+        if (!field || field.selectedIndex < 0) {
+            return '';
+        }
+        return field.options[field.selectedIndex].text;
+    }
+
+    function updateLivePreview() {
+        if (!previewRoot) {
+            return;
+        }
+
+        var title = fieldValue('Title').trim();
+        var excerpt = fieldValue('Excerpt').trim();
+        var markdown = editor.value() || '';
+        var category = selectedText('CategoryId');
+        var origin = selectedText('Origin');
+        var imageUrl = fieldValue('TitleImageUrl').trim();
+
+        if (previewTitle) {
+            previewTitle.textContent = title || 'Dein Titel erscheint hier';
+        }
+        if (previewExcerpt) {
+            previewExcerpt.textContent = excerpt || 'Die Kurzbeschreibung erscheint hier.';
+        }
+        if (previewCategory) {
+            previewCategory.textContent = (category || 'UNDEFINED').toUpperCase();
+        }
+        if (previewOrigin) {
+            previewOrigin.textContent = origin || 'Mensch';
+        }
+        if (previewContent) {
+            previewContent.innerHTML = markdown.trim()
+                ? renderMarkdown(markdown)
+                : '<p class="text-muted">Der gerenderte Beitragstext erscheint hier, sobald du zu schreiben beginnst.</p>';
+        }
+        if (previewImage && previewImageSrc) {
+            if (imageUrl) {
+                previewImageSrc.src = imageUrl;
+                previewImage.hidden = false;
+            } else {
+                previewImage.hidden = true;
+                previewImageSrc.removeAttribute('src');
+            }
+        }
+    }
+
+    var livePreviewTimer = null;
+    function scheduleLivePreview() {
+        if (livePreviewTimer) {
+            window.clearTimeout(livePreviewTimer);
+        }
+        livePreviewTimer = window.setTimeout(updateLivePreview, 150);
+    }
+
+    ['Title', 'Excerpt', 'TitleImageUrl', 'CategoryId', 'Origin'].forEach(function (id) {
+        var field = document.getElementById(id);
+        if (field) {
+            field.addEventListener('input', scheduleLivePreview);
+            field.addEventListener('change', scheduleLivePreview);
+        }
+    });
+
+    var scrollPreview = document.querySelector('[data-scroll-preview]');
+    var previewDetails = document.querySelector('[data-preview-details]');
+    if (scrollPreview && previewRoot) {
+        scrollPreview.addEventListener('click', function () {
+            if (previewDetails) {
+                previewDetails.open = true;
+            }
+            previewRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
     }
 
     var editor = new window.EasyMDE({
@@ -319,12 +396,15 @@
             'guide'
         ],
         imageUploadFunction: uploadImage,
-        previewRender: renderPreview
+        previewRender: function (plainText) {
+            return renderMarkdown(plainText);
+        }
     });
 
     // Synchronisiere den Inhalt bei Änderungen und verbindlich beim Absenden des Formulars.
     editor.codemirror.on('change', function () {
         textarea.value = editor.value();
+        scheduleLivePreview();
     });
 
     if (form) {
@@ -340,4 +420,7 @@
             galleryUpload.addEventListener('click', pickAndUpload);
         }
     }
+
+    // Erste Vorschau direkt beim Laden erzeugen.
+    updateLivePreview();
 })();

@@ -1,0 +1,10 @@
+@model string
+@*
+    Kleines Info-Icon mit Tooltip. Erscheint bei Hover und bei Tastaturfokus
+    (:focus-visible), ist also auch ohne Maus erreichbar. Der Text steht im
+    aria-label und im role="tooltip"-Element.
+*@
+<span class="mv-info" tabindex="0" role="note" aria-label="@Model">
+    <span class="mv-info__icon" aria-hidden="true">i</span>
+    <span class="mv-info__bubble" role="tooltip">@Model</span>
+</span>

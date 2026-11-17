@@ -586,16 +586,33 @@
     var bookmarkButton = document.querySelector('[data-bookmark-url]');
     var bookmarkHint = document.querySelector('[data-bookmark-hint]');
     if (bookmarkButton) {
+        var bookmarkTitle = bookmarkButton.getAttribute('title')
+            || 'Diese Auswahl als Lesezeichen speichern';
+        var bookmarkResetTimer = null;
+
+        var showBookmarkFeedback = function () {
+            var copied = 'Link kopiert – jetzt als Lesezeichen speichern';
+            bookmarkButton.setAttribute('title', copied);
+            bookmarkButton.setAttribute('aria-label', copied);
+            if (bookmarkHint) {
+                bookmarkHint.textContent = 'Link kopiert.';
+            }
+            if (bookmarkResetTimer) {
+                window.clearTimeout(bookmarkResetTimer);
+            }
+            bookmarkResetTimer = window.setTimeout(function () {
+                bookmarkButton.setAttribute('title', bookmarkTitle);
+                bookmarkButton.setAttribute('aria-label', bookmarkTitle);
+                if (bookmarkHint) {
+                    bookmarkHint.textContent = '';
+                }
+            }, 2500);
+        };
+
         bookmarkButton.addEventListener('click', function () {
             var url = window.location.href;
-            var done = function () {
-                if (bookmarkHint) {
-                    bookmarkHint.hidden = false;
-                    window.setTimeout(function () { bookmarkHint.hidden = true; }, 2500);
-                }
-            };
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(url).then(done, function () {
+                navigator.clipboard.writeText(url).then(showBookmarkFeedback, function () {
                     window.prompt('URL kopieren:', url);
                 });
             } else {

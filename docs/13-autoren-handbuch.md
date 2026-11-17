@@ -45,15 +45,44 @@ Die Übersicht zeigt:
 
 ## 4. Formularfelder im Detail
 
-### 4.1 Basisdaten
+Das Formular ist von oben nach unten in vier Bereiche gegliedert:
+
+1. **Beitrag** — Titel und Kurzbeschreibung
+2. **Inhalt** — der Markdown-Text
+3. **Medien** — Titelbild, Galerie, Video
+4. **Einstellungen** — Kategorie, Zugriffsstufe, Ursprung, Status, Planung,
+   Tags, Hashtags, Slug
+
+Neben vielen Einstellungen steht ein **Info-Icon**. Fahre mit der Maus darüber
+oder fokussiere es mit der Tastatur, um eine Erklärung zu erhalten.
+
+### 4.1 Beitrag
 
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
-| **Titel** | ja | Aussagekräftiger Titel, max. 300 Zeichen |
-| **Slug** | nein | URL-Abschnitt; leer = automatisch aus dem Titel. Bereits veröffentlichte URLs bleiben bei Titeländerung stabil |
+| **Titel** | ja | Aussagekräftiger Titel, max. 300 Zeichen; das Feld hat beim Laden den Fokus |
 | **Kurzbeschreibung / Teaser** | bei Veröffentlichung | Erscheint in Listen, Vorschau und RSS; max. 500 Zeichen |
 
-### 4.2 Einordnung & Themengebiet
+### 4.2 Inhalt
+
+- **Inhalt (Markdown):** der eigentliche Beitragstext.
+- Der Editor bietet eine Toolbar, eine Live-Vorschau und eine
+  Seite-an-Seite-Ansicht.
+- Bilder können per Klick an der Cursorposition eingefügt werden.
+
+### 4.3 Medien
+
+| Feld | Bedeutung |
+|---|---|
+| **Titelbild-URL** | Externe Bild-URL; Alternative zum Upload |
+| **Video-URL** | YouTube, Vimeo, X oder TikTok; wird als sicherer Player eingebettet |
+| **Titelbild hochladen** | JPEG, PNG, WebP oder GIF; dient als Titelbild, wenn keine URL gesetzt ist |
+| **Bildergalerie** | Weitere Bilder; Klick fügt das Bild in den Text ein |
+
+Ein Beitrag benötigt **immer** eine Titelbild-Quelle: externe URL, Upload oder
+ein bereits vorhandenes Bild in der Galerie.
+
+### 4.4 Einstellungen
 
 | Feld | Bedeutung |
 |---|---|
@@ -62,38 +91,27 @@ Die Übersicht zeigt:
 | **Ursprung** | `Human` (Mensch, Standard), `Ai` (KI) oder `Hybrid`; erscheint als Icon mit Tooltip in Listen |
 | **Status** | `Draft`, `Scheduled`, `Published`, `Archived` |
 | **Geplante Veröffentlichung** | Nur bei `Scheduled`; muss in der Zukunft liegen |
-
-### 4.3 Verknüpfungen
-
-| Feld | Bedeutung |
-|---|---|
 | **Tags** | Freie Schlagwörter, kommagetrennt (z. B. `parteien, wahlen`) |
 | **Hashtags** | Themen-Tags für die Startseiten-Suche, mit oder ohne `#` |
-
-### 4.4 Inhalt
-
-- **Inhalt (Markdown):** der eigentliche Beitragstext.
-- Der Editor bietet eine Live-Vorschau und eine Toolbar.
-- Bilder können per Klick an der Cursorposition eingefügt werden.
-
-### 4.5 Titelbild & externe Medien
-
-| Feld | Bedeutung |
-|---|---|
-| **Titelbild-URL** | Externe Bild-URL; Alternative zum Upload |
-| **Video-URL** | YouTube, Vimeo, X oder TikTok; wird als sicherer Player eingebettet |
-| **Titelbild hochladen** | JPEG, PNG, WebP oder GIF; dient als Titelbild, wenn keine URL gesetzt ist |
-
-Ein Beitrag benötigt **immer** eine Titelbild-Quelle: externe URL, Upload oder
-ein bereits vorhandenes Bild in der Galerie.
+| **Slug** | URL-Abschnitt; leer = automatisch aus dem Titel. Bereits veröffentlichte URLs bleiben stabil |
 
 ---
 
-## 5. Markdown-Editor
+## 5. Markdown-Editor und Live-Vorschau
 
 - **Formatierung:** Überschriften, Fett, Kursiv, Listen, Zitate, Code, Links.
-- **Vorschau:** zeigt das gerenderte Ergebnis; das endgültige Sanitizing
-  passiert serverseitig.
+- **Vorschau:** EasyMDE rendert den Markdown **direkt im Browser** — ohne
+  Server-Aufruf. Das endgültige Sanitizing passiert beim Veröffentlichen
+  serverseitig.
+- **Beitragsvorschau:** Unter den Einstellungen liegt eine **einklappbare**
+  Vorschau. Sie zeigt Titel, Kategorie, Ursprung, Titelbild, Teaser und den
+  gerenderten Text in derselben Aufmachung wie die spätere Artikelseite. Sie
+  aktualisiert sich beim Tippen automatisch, bleibt im normalen Edit-Modus
+  aber geschlossen.
+- **Vorschau ansehen:** Der Button in der Aktionsleiste klappt die Vorschau
+  auf und scrollt dorthin.
+- **Bilder:** Bildverweise im Markdown werden in der Vorschau dargestellt;
+  relative Pfade werden auf die Wurzel bezogen.
 - **Bilder einfügen:** Bild in der Galerie hochladen und anklicken; der
   Markdown-Link wird an der Cursorposition eingefügt.
 - **Tastenkürzel:** die üblichen Editor-Shortcuts (z. B. `Strg+B` für fett).

@@ -2,140 +2,213 @@
 @using BlogCms.Web.Models
 @model ArticleInputModel
 
-<section class="mv-create__section">
-    <h2 class="mv-create__legend">Basisdaten</h2>
+@*
+    Gemeinsames Formular für Create und Edit. Reihenfolge bewusst von oben nach
+    unten: erst der Beitrag selbst (Titel, Teaser, Inhalt), dann die Medien,
+    dann die Einstellungen. Info-Icons erklären die Einstellungen beim Hover
+    oder Tastaturfokus.
+*@
+
+<section class="mv-create__section" id="section-beitrag">
+    <h2 class="mv-create__legend">1 · Beitrag</h2>
     <div class="mv-create__grid">
         <div class="mv-create__field mv-create__field--full">
             <label asp-for="Title" class="form-label"></label>
-            <input asp-for="Title" class="form-control" placeholder="Aussagekräftiger Titel der Akte" required />
+            <input asp-for="Title" class="form-control form-control-lg"
+                   placeholder="Aussagekräftiger Titel der Akte" required autofocus />
             <span asp-validation-for="Title" class="mv-text-danger"></span>
         </div>
 
-        <div class="mv-create__field">
-            <label asp-for="Slug" class="form-label"></label>
-            <input asp-for="Slug" class="form-control" placeholder="wird sonst automatisch aus dem Titel erzeugt" />
-            <div class="form-text">Bereits veröffentlichte URLs bleiben bei Titeländerung stabil.</div>
-            <span asp-validation-for="Slug" class="mv-text-danger"></span>
-        </div>
-
-        <div class="mv-create__field">
+        <div class="mv-create__field mv-create__field--full">
             <label asp-for="Excerpt" class="form-label"></label>
-            <textarea asp-for="Excerpt" class="form-control" rows="2" placeholder="Kurze Einführung / Teaser für Kacheln und Übersichten"></textarea>
-            <div class="form-text">Kurzbeschreibung für Vorschau, Teaser und RSS (Pflichtfeld bei Veröffentlichung).</div>
+            <textarea asp-for="Excerpt" class="form-control" rows="2"
+                      placeholder="Kurze Einführung / Teaser für Kacheln und Übersichten"></textarea>
+            <div class="form-text">
+                Kurzbeschreibung für Vorschau, Teaser und RSS (Pflichtfeld bei Veröffentlichung).
+            </div>
             <span asp-validation-for="Excerpt" class="mv-text-danger"></span>
         </div>
     </div>
 </section>
 
-<section class="mv-create__section">
-    <h2 class="mv-create__legend">Einordnung & Themengebiet</h2>
+<section class="mv-create__section" id="section-inhalt">
+    <h2 class="mv-create__legend">2 · Inhalt</h2>
+    <div class="mv-create__field">
+        <label asp-for="ContentMarkdown" class="form-label"></label>
+        <input type="hidden" asp-for="UploadedImageIds" />
+        <input type="hidden" asp-for="UploadedImagesJson" />
+        <textarea asp-for="ContentMarkdown" class="form-control font-monospace" rows="16"
+                  placeholder="Akte im Markdown-Format verfassen …"></textarea>
+        <div class="form-text">
+            Editor mit Live-Vorschau. Hochgeladene Bilder können per Klick direkt an der
+            Cursorposition eingefügt werden.
+        </div>
+        <span asp-validation-for="ContentMarkdown" class="mv-text-danger"></span>
+    </div>
+</section>
+
+<section class="mv-create__section" id="section-medien">
+    <h2 class="mv-create__legend">3 · Medien</h2>
+    <div class="mv-create__grid">
+        <div class="mv-create__field">
+            <label asp-for="TitleImageUrl" class="form-label">
+                Titelbild-URL
+                <partial name="_InfoTooltip" model="@("Externe Bild-URL. Alternative zum Upload oder zur Galerie. Beim Veröffentlichen ist eine Titelbild-Quelle Pflicht.")" />
+            </label>
+            <input asp-for="TitleImageUrl" class="form-control" placeholder="https://… (externe Bild-URL)" />
+            <div class="form-text">Wenn leer, dient das erste hochgeladene Bild als Titelbild.</div>
+            <span asp-validation-for="TitleImageUrl" class="mv-text-danger"></span>
+        </div>
+
+        <div class="mv-create__field">
+            <label asp-for="VideoUrl" class="form-label">
+                Video-URL
+                <partial name="_InfoTooltip" model="@("YouTube, Vimeo, X oder TikTok. Die URL wird serverseitig validiert und als sicherer Player eingebettet.")" />
+            </label>
+            <input asp-for="VideoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
+            <div class="form-text">Wird automatisch als sicherer oEmbed-Player eingebettet.</div>
+            <span asp-validation-for="VideoUrl" class="mv-text-danger"></span>
+        </div>
+
+        <div class="mv-create__field">
+            <label asp-for="ImageUpload" class="form-label">
+                Titelbild hochladen
+                <partial name="_InfoTooltip" model="@("JPEG, PNG, WebP oder GIF. Dient als Titelbild, sofern keine externe URL gesetzt ist.")" />
+            </label>
+            <input asp-for="ImageUpload" type="file" accept="image/*" class="form-control" />
+            <div class="form-text">Maximal 10 MB; wird serverseitig skaliert und ohne EXIF gespeichert.</div>
+            <span asp-validation-for="ImageUpload" class="mv-text-danger"></span>
+        </div>
+    </div>
+
+    <div class="mv-create__field mt-3">
+        <label class="form-label">
+            Bildergalerie
+            <partial name="_InfoTooltip" model="@("Weitere Bilder für den Beitrag. Klicke ein Bild, um es an der Cursorposition in den Text einzufügen.")" />
+        </label>
+        <div class="mv-create__images" data-editor-images>
+            <div class="mv-create__images-actions d-flex align-items-center gap-2 mb-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-editor-images-upload>
+                    Bild hochladen
+                </button>
+                <span class="form-text mb-0">
+                    Hochgeladene Bilder erscheinen hier. Klicke ein Bild, um es in den Text einzufügen.
+                </span>
+            </div>
+            <div class="mv-create__images-grid" data-editor-images-grid hidden></div>
+            <p class="mv-create__images-empty text-muted small" data-editor-images-empty>
+                Noch keine Bilder hochgeladen.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="mv-create__section" id="section-einstellungen">
+    <h2 class="mv-create__legend">4 · Einstellungen</h2>
     <div class="mv-create__grid mv-create__grid--4">
         <div class="mv-create__field">
-            <label asp-for="CategoryId" class="form-label"></label>
+            <label asp-for="CategoryId" class="form-label">
+                Kategorie
+                <partial name="_InfoTooltip" model="@("Themengebiet des Beitrags. Ohne Auswahl wird der Beitrag unter „undefined“ einsortiert.")" />
+            </label>
             <select asp-for="CategoryId" class="form-select">
                 @foreach (var category in Model.Categories)
                 {
                     <option value="@category.Id">@category.Name</option>
                 }
             </select>
-            <div class="form-text">Ohne Auswahl wird der Beitrag unter „undefined“ einsortiert.</div>
             <span asp-validation-for="CategoryId" class="mv-text-danger"></span>
         </div>
+
         <div class="mv-create__field">
-            <label asp-for="AccessLevel" class="form-label"></label>
+            <label asp-for="AccessLevel" class="form-label">
+                Zugriffsstufe
+                <partial name="_InfoTooltip" model="@("Public = alle, Registered = nur angemeldete Benutzer, Premium = Mitglieder oder Admins.")" />
+            </label>
             <select asp-for="AccessLevel" class="form-select" asp-items="Html.GetEnumSelectList<ArticleAccessLevel>()"></select>
             <span asp-validation-for="AccessLevel" class="mv-text-danger"></span>
         </div>
+
         <div class="mv-create__field">
-            <label asp-for="Origin" class="form-label"></label>
+            <label asp-for="Origin" class="form-label">
+                Ursprung
+                <partial name="_InfoTooltip" model="@("Wer den Beitrag erstellt hat: Mensch, KI oder Hybrid. Erscheint als Icon mit Tooltip in Listen.")" />
+            </label>
             <select asp-for="Origin" class="form-select" asp-items="Html.GetEnumSelectList<ArticleOrigin>()"></select>
-            <div class="form-text">Wird in Listen als Icon mit Tooltip angezeigt.</div>
             <span asp-validation-for="Origin" class="mv-text-danger"></span>
         </div>
+
         <div class="mv-create__field">
-            <label asp-for="Status" class="form-label"></label>
+            <label asp-for="Status" class="form-label">
+                Status
+                <partial name="_InfoTooltip" model="@("Entwurf = unsichtbar, Geplant = automatische Veröffentlichung, Veröffentlicht = öffentlich, Archiviert = ausgeblendet.")" />
+            </label>
             <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<ArticleStatus>()"></select>
             <span asp-validation-for="Status" class="mv-text-danger"></span>
         </div>
+
         <div class="mv-create__field">
-            <label asp-for="ScheduledAt" class="form-label"></label>
+            <label asp-for="ScheduledAt" class="form-label">
+                Geplante Veröffentlichung
+                <partial name="_InfoTooltip" model="@("Nur bei Status „Geplant“. Muss in der Zukunft liegen; der Beitrag wird dann automatisch veröffentlicht.")" />
+            </label>
             <input asp-for="ScheduledAt" type="datetime-local" class="form-control" />
-            <div class="form-text">Nur erforderlich bei Status „Geplant”.</div>
             <span asp-validation-for="ScheduledAt" class="mv-text-danger"></span>
         </div>
-    </div>
-</section>
 
-<section class="mv-create__section">
-    <h2 class="mv-create__legend">Verknüpfungen (Tags & Hashtags)</h2>
-    <div class="mv-create__grid">
         <div class="mv-create__field">
-            <label asp-for="Tags" class="form-label"></label>
+            <label asp-for="Tags" class="form-label">
+                Tags
+                <partial name="_InfoTooltip" model="@("Freie Schlagwörter für die Filterung, kommagetrennt (z. B. parteien, wahlen).")" />
+            </label>
             <input asp-for="Tags" class="form-control" placeholder="z. B. parteien, wahlen, skandal" />
-            <div class="form-text">Freie Schlagwörter zur Filterung (kommagetrennt).</div>
             <span asp-validation-for="Tags" class="mv-text-danger"></span>
         </div>
+
         <div class="mv-create__field">
-            <label asp-for="Hashtags" class="form-label"></label>
+            <label asp-for="Hashtags" class="form-label">
+                Hashtags
+                <partial name="_InfoTooltip" model="@("Themen-Tags für die Startseiten-Suche, mit oder ohne # (z. B. #wahlen).")" />
+            </label>
             <input asp-for="Hashtags" class="form-control" placeholder="z. B. #wahlen, #satire" />
-            <div class="form-text">Hashtags für Startseiten-Suche (mit oder ohne #).</div>
             <span asp-validation-for="Hashtags" class="mv-text-danger"></span>
         </div>
+
+        <div class="mv-create__field">
+            <label asp-for="Slug" class="form-label">
+                Slug
+                <partial name="_InfoTooltip" model="@("URL-Abschnitt. Leer = automatisch aus dem Titel. Bereits veröffentlichte URLs bleiben bei Titeländerung stabil.")" />
+            </label>
+            <input asp-for="Slug" class="form-control" placeholder="wird sonst automatisch erzeugt" />
+            <span asp-validation-for="Slug" class="mv-text-danger"></span>
+        </div>
     </div>
 </section>
 
-<section class="mv-create__section">
-    <h2 class="mv-create__legend">Inhalt (Markdown)</h2>
-    <div class="mv-create__field">
-        <label asp-for="ContentMarkdown" class="form-label"></label>
-        <input type="hidden" asp-for="UploadedImageIds" />
-        <input type="hidden" asp-for="UploadedImagesJson" />
-        <textarea asp-for="ContentMarkdown" class="form-control font-monospace" rows="16" placeholder="Akte im Markdown-Format verfassen …"></textarea>
-        <div class="form-text">
-            Editor mit Live-Vorschau. Hochgeladene Bilder können per Klick direkt an der Cursorposition eingefügt werden.
-        </div>
-        <span asp-validation-for="ContentMarkdown" class="mv-text-danger"></span>
-    </div>
-</section>
+<section class="mv-create__section" id="section-vorschau">
+    <details class="mv-create__preview-details" data-preview-details>
+        <summary class="mv-create__preview-summary">
+            <span class="mv-create__legend">Vorschau</span>
+            <span class="mv-create__preview-hint">So sieht der Beitrag später aus — zum Anzeigen aufklappen</span>
+        </summary>
 
-<section class="mv-create__section">
-    <h2 class="mv-create__legend">Bildergalerie</h2>
-    <div class="mv-create__images" data-editor-images>
-        <div class="mv-create__images-actions d-flex align-items-center gap-2 mb-2">
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-editor-images-upload>
-                Bild hochladen
-            </button>
-            <span class="form-text mb-0">
-                Hochgeladene Bilder erscheinen hier. Klicke ein Bild, um es in den Text einzufügen.
-            </span>
-        </div>
-        <div class="mv-create__images-grid" data-editor-images-grid hidden></div>
-        <p class="mv-create__images-empty text-muted small" data-editor-images-empty>
-            Noch keine Bilder hochgeladen.
-        </p>
-    </div>
-</section>
+        <div class="mv-create__preview" data-live-preview aria-live="polite">
+            <div class="mv-create__preview-head">
+                <span data-preview-category>KATEGORIE</span>
+                <span data-preview-origin>Mensch</span>
+            </div>
 
-<section class="mv-create__section">
-    <h2 class="mv-create__legend">Titelbild & Externe Medien</h2>
-    <div class="mv-create__grid">
-        <div class="mv-create__field">
-            <label asp-for="TitleImageUrl" class="form-label"></label>
-            <input asp-for="TitleImageUrl" class="form-control" placeholder="https://… (externe Bild-URL)" />
-            <div class="form-text">Alternative externe URL. Wenn leer, dient das erste hochgeladene Bild automatisch als Titelbild.</div>
-            <span asp-validation-for="TitleImageUrl" class="mv-text-danger"></span>
+            <figure class="mv-create__preview-image" data-preview-image hidden>
+                <img alt="" data-preview-image-src />
+            </figure>
+
+            <div class="mv-doc mv-create__preview-doc">
+                <h1 data-preview-title>Dein Titel erscheint hier</h1>
+                <p class="lead" data-preview-excerpt>Die Kurzbeschreibung erscheint hier.</p>
+                <div class="article-content" data-preview-content>
+                    <p class="text-muted">Der gerenderte Beitragstext erscheint hier, sobald du zu schreiben beginnst.</p>
+                </div>
+            </div>
         </div>
-        <div class="mv-create__field">
-            <label asp-for="VideoUrl" class="form-label"></label>
-            <input asp-for="VideoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
-            <div class="form-text">YouTube, Vimeo, X oder TikTok. Wird automatisch als sicherer oEmbed-Player eingebettet.</div>
-            <span asp-validation-for="VideoUrl" class="mv-text-danger"></span>
-        </div>
-        <div class="mv-create__field">
-            <label asp-for="ImageUpload" class="form-label"></label>
-            <input asp-for="ImageUpload" type="file" accept="image/*" class="form-control" />
-            <div class="form-text">JPEG, PNG, WebP oder GIF. Dient als Titelbild, sofern nicht bereits in der Galerie hochgeladen.</div>
-            <span asp-validation-for="ImageUpload" class="mv-text-danger"></span>
-        </div>
-    </div>
+    </details>
 </section>
