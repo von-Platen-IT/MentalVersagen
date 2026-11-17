@@ -122,7 +122,11 @@ public sealed class OEmbedService : IOEmbedService
                 payload?.ThumbnailUrl);
 
             // Cache server-side so the embed is not fetched on every page view.
-            _cache.Set(cacheKey, result, CacheDuration);
+            _cache.Set(cacheKey, result, new MemoryCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = CacheDuration,
+                Size = 1
+            });
             return result;
         }
         catch (Exception ex)

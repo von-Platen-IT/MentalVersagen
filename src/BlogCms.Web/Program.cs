@@ -48,7 +48,12 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     // gut lesbar für automatisierte API-Clients.
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
-builder.Services.AddMemoryCache();
+// Bounded in-memory cache: every entry sets Size = 1, so the limit caps the
+// number of cached items (article HTML, oEmbed results, throttle counters).
+builder.Services.AddMemoryCache(options =>
+{
+    options.SizeLimit = 10_000;
+});
 
 // Management-API: statischer API-Key, Autorzuordnung, Swagger-UI-Sichtbarkeit und
 // Anfragen-Drosselung (siehe plans/api-artikelverwaltung.md).

@@ -48,7 +48,8 @@ public sealed class MemoryCacheRegistrationThrottle : IRegistrationThrottle
 
         _cache.Set(key, attempts + 1, new MemoryCacheEntryOptions
         {
-            AbsoluteExpirationRelativeToNow = Window
+            AbsoluteExpirationRelativeToNow = Window,
+            Size = 1
         });
 
         return true;

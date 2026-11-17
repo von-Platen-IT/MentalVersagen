@@ -48,7 +48,8 @@ public sealed class MemoryCacheContactThrottle : IContactThrottle
 
         _cache.Set(key, attempts + 1, new MemoryCacheEntryOptions
         {
-            AbsoluteExpirationRelativeToNow = _window
+            AbsoluteExpirationRelativeToNow = _window,
+            Size = 1
         });
 
         return true;
