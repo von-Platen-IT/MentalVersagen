@@ -1,4 +1,4 @@
-using System.IO.Compression;
+﻿using System.IO.Compression;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using BlogCms.Domain.Entities;
@@ -523,7 +523,11 @@ app.MapGet("/sitemap.xml", async (
     }
 
     var xml = await sitemap.BuildAsync(baseUrl, ct);
-    cache.Set(cacheKey, xml, TimeSpan.FromMinutes(5));
+    cache.Set(cacheKey, xml, new MemoryCacheEntryOptions
+    {
+        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5),
+        Size = 1
+    });
 
     return Results.Content(xml, "application/xml; charset=utf-8");
 });
