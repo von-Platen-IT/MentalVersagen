@@ -417,7 +417,7 @@ if (siteOptions.UseForwardedHeaders)
     // Container-Netz ist der Proxy aber der Host-Gateway bzw. eine dynamische
     // IP — daher werden die Listen geleert, sofern nicht ausdrücklich
     // vertrauenswürdige Proxies konfiguriert sind.
-    forwardedOptions.KnownNetworks.Clear();
+    forwardedOptions.KnownIPNetworks.Clear();
     forwardedOptions.KnownProxies.Clear();
 
     foreach (var proxy in siteOptions.KnownProxies)
