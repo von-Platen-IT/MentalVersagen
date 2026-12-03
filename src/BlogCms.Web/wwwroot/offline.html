@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07090d">
+<title>Keine Verbindung — Mentalversagen</title>
+<style>
+  /* Eigene Seite ohne Netzzugriff: keine Schrift vom Server, kein Stylesheet von aussen. */
+  :root{ --bg:#07090d; --card:#171b24; --text:#e7e4db; --dim:#9a978f; --sepia:#c7b48b; --red:#d21f3c; --border:#262c38; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; min-height:100vh; background:var(--bg); color:var(--text);
+        font:16px/1.6 system-ui,'Segoe UI',sans-serif;
+        display:flex; align-items:center; justify-content:center; padding:2rem; }
+  main{ max-width:32rem; background:var(--card); border:1px solid var(--border);
+        border-radius:14px; padding:2rem; text-align:center; }
+  img{ width:96px; height:96px; display:block; margin:0 auto 1.2rem; border-radius:12px; }
+  h1{ margin:0 0 .6rem; font-size:1.5rem; letter-spacing:.01em; }
+  p{ margin:.4rem 0; color:var(--dim); }
+  .strich{ height:4px; width:74px; background:var(--red); border-radius:2px; margin:1.1rem auto; }
+  a{ display:inline-block; margin-top:1.2rem; padding:.6rem 1.2rem; border-radius:8px;
+     background:var(--red); color:#fff; text-decoration:none; font-weight:600; }
+  a:hover{ background:#e02341; }
+  small{ display:block; margin-top:1.4rem; color:var(--dim); font-size:.8rem; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icon-192.png" alt="Mentalversagen">
+  <h1>Keine Verbindung</h1>
+  <div class="strich"></div>
+  <p>Die Seite braucht eine Internetverbindung. Beiträge werden bewusst nicht
+  zwischengespeichert, damit Kennzeichnung und Inhalte immer aktuell sind.</p>
+  <a href="/">Erneut versuchen</a>
+  <small>Ein Kunstprojekt. Inhalte können mit künstlicher Intelligenz erstellt sein.</small>
+</main>
+</body>
+</html>
