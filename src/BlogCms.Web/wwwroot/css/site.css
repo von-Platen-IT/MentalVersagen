@@ -669,6 +669,8 @@ code { font-family: var(--mv-font-mono); }
  */
 .hero-motto {
   margin: 0;
+  /* Als <h1> würde der Browser fett rendern — die Motto-Optik bleibt normal. */
+  font-weight: 400;
   max-width: 220%;
   text-align: right;
   font-family: var(--mv-font-stamp);

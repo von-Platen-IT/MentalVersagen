@@ -16,9 +16,9 @@ public class PageBackgroundsTests
     {
         var all = PageBackgrounds.All;
 
-        Assert.Contains("/pics/header_slides_1.png", all);
-        Assert.Contains("/pics/header_slides_2.png", all);
-        Assert.Contains("/pics/header_slides_3.png", all);
+        Assert.Contains("/pics/header_slides_1.webp", all);
+        Assert.Contains("/pics/header_slides_2.webp", all);
+        Assert.Contains("/pics/header_slides_3.webp", all);
     }
 
     [Fact]
@@ -47,9 +47,9 @@ public class PageBackgroundsTests
     }
 
     [Theory]
-    [InlineData(1, "/pics/header_slides_1.png")]
-    [InlineData(2, "/pics/header_slides_2.png")]
-    [InlineData(3, "/pics/header_slides_3.png")]
+    [InlineData(1, "/pics/header_slides_1.webp")]
+    [InlineData(2, "/pics/header_slides_2.webp")]
+    [InlineData(3, "/pics/header_slides_3.webp")]
     public void ForSlide_FixedSlideReturnsSlide(int slide, string expected)
     {
         Assert.Equal(expected, PageBackgrounds.ForSlide(slide));

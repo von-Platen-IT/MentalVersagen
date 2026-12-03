@@ -22,9 +22,9 @@ public static class PageBackgrounds
     /// <summary>Die klassischen Header-Slides (feste Motive).</summary>
     private static readonly string[] Slides =
     [
-        "/pics/header_slides_1.png",
-        "/pics/header_slides_2.png",
-        "/pics/header_slides_3.png"
+        "/pics/header_slides_1.webp",
+        "/pics/header_slides_2.webp",
+        "/pics/header_slides_3.webp"
     ];
 
     /// <summary>

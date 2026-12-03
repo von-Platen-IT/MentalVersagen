@@ -11,15 +11,18 @@
     ViewData[SeoMeta.TypeKey] = "website";
     ViewData[SeoMeta.DescriptionKey] =
         "Aufzeichnungen eines Verschwörungstheoretikers: unabhängige Recherche zu " +
-        "Verschwörungen, Geheimnissen und verdeckten Hintergründen — als Aktenstücke " +
-        "mit Belegen, Chronologie und offenen Fragen.";
-    ViewData[SeoMeta.ImageKey] = $"{ViewContext.HttpContext.GetPublicBaseUrl()}/pics/background_landing_page.png";
+        "Verschwörungen und Geheimnissen — als Aktenstücke mit Belegen und " +
+        "offenen Fragen.";
+    ViewData[SeoMeta.ImageKey] = $"{ViewContext.HttpContext.GetPublicBaseUrl()}/pics/background_landing_page.jpg";
 }
 
-<header class="page-header page-header--landing" style="--ph-img: url('/pics/background_landing_page.png');">
+<header class="page-header page-header--landing" style="--ph-img: url('/pics/background_landing_page.jpg');">
     <div class="hero-brand">
         <img class="hero-logo-float" src="/pics/Mentalversagen_schriftzug.png" alt="" aria-hidden="true" decoding="async" />
-        <p class="hero-motto">Aufzeichnungen eines Verschwörungstheoretikers</p>
+        @* Das Motto ist die Überschrift der Startseite (h1): sichtbar, aber in der
+           bestehenden Motto-Typografie. Ohne diese Auszeichnung hätte die Startseite
+           gar keine Gliederungsüberschrift (SEO und Screenreader). *@
+        <h1 class="hero-motto">Aufzeichnungen eines Verschwörungstheoretikers</h1>
     </div>
 </header>
 

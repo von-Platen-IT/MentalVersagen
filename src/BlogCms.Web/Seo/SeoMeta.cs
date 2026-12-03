@@ -60,7 +60,7 @@ public static class SeoMeta
             description = DefaultDescription;
         }
 
-        description = Truncate(description.Trim(), 300);
+        description = Truncate(description.Trim(), 160);
 
         var image = GetString(viewData, ImageKey);
         var type = GetString(viewData, TypeKey) ?? "website";
@@ -140,11 +140,12 @@ public static class SeoMeta
         {
             payload["@type"] = "Article";
             payload["headline"] = title;
-            payload["publisher"] = new Dictionary<string, object?>
+            payload["inLanguage"] = "de";
+            payload["publisher"] = OrganizationPayload(siteUrl);
+            payload["mainEntityOfPage"] = new Dictionary<string, object?>
             {
-                ["@type"] = "Organization",
-                ["name"] = SiteName,
-                ["url"] = siteUrl
+                ["@type"] = "WebPage",
+                ["@id"] = canonical
             };
             if (!string.IsNullOrWhiteSpace(image))
             {
@@ -154,12 +155,18 @@ public static class SeoMeta
             if (!string.IsNullOrWhiteSpace(published)
                 && DateTimeOffset.TryParse(published, out var publishedAt))
             {
-                payload["datePublished"] = publishedAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ");
+                var publishedIso = publishedAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ");
+                payload["datePublished"] = publishedIso;
+                // Google erwartet dateModified; ohne eigenes Feld gilt der
+                // Veröffentlichungszeitpunkt als letzte Änderung.
+                payload["dateModified"] = publishedIso;
             }
         }
         else
         {
             payload["@type"] = "WebSite";
+            payload["inLanguage"] = "de";
+            payload["publisher"] = OrganizationPayload(siteUrl);
             payload["potentialAction"] = new Dictionary<string, object?>
             {
                 ["@type"] = "SearchAction",
@@ -187,6 +194,22 @@ public static class SeoMeta
             .Replace(">", "\\u003E", StringComparison.Ordinal)
             .Replace("&", "\\u0026", StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// Der Herausgeber als <c>Organization</c> mit Logo — ein Vertrauenssignal
+    /// (E-E-A-T), das Google für WebSite- und Article-Blöcke auswertet.
+    /// </summary>
+    private static Dictionary<string, object?> OrganizationPayload(string siteUrl) => new()
+    {
+        ["@type"] = "Organization",
+        ["name"] = SiteName,
+        ["url"] = siteUrl,
+        ["logo"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "ImageObject",
+            ["url"] = $"{siteUrl}/pics/Mentalversagen_schriftzug.png"
+        }
+    };
 
     private static string? GetString(IDictionary<string, object?> viewData, string key)
     {
