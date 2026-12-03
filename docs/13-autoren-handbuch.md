@@ -75,7 +75,7 @@ oder fokussiere es mit der Tastatur, um eine Erklärung zu erhalten.
 | Feld | Bedeutung |
 |---|---|
 | **Titelbild-URL** | Externe Bild-URL; Alternative zum Upload |
-| **Video-URL** | YouTube, Vimeo, X oder TikTok; wird als sicherer Player eingebettet |
+| **Video-URLs** | YouTube, Vimeo, X oder TikTok – eine URL pro Zeile; jedes Video erscheint als Thumbnail |
 | **Titelbild hochladen** | JPEG, PNG, WebP oder GIF; dient als Titelbild, wenn keine URL gesetzt ist |
 | **Bildergalerie** | Weitere Bilder; Klick fügt das Bild in den Text ein |
 
@@ -129,13 +129,16 @@ ein bereits vorhandenes Bild in der Galerie.
 
 ---
 
-## 7. Video einbetten
+## 7. Videos einbetten
 
 - Unterstützte Plattformen: **YouTube**, **Vimeo**, **X/Twitter**, **TikTok**.
-- Die URL wird serverseitig validiert; daraus wird eine feste, sichere
-  Embed-URL gebaut.
+- Mehrere Videos pro Beitrag möglich: **eine URL pro Zeile** im Feld
+  **Video-URLs**.
+- Die URLs werden serverseitig validiert; pro Video wird ein Thumbnail
+  angezeigt. Ein Klick öffnet das Video in einem **neuen Tab**.
+- Es gibt keine große Player-Vorschau mehr unter dem Text.
 - Nicht unterstützte URLs werden als einfacher Link dargestellt.
-- Ein bereits gesetztes Video kann durch Leeren des Feldes entfernt werden.
+- Alle Videos können durch Leeren des Feldes entfernt werden.
 
 ---
 
@@ -209,7 +212,7 @@ Fremde Beiträge sind ausgenommen; dafür ist die Moderation
 - [ ] Titelbild ist vorhanden (URL, Upload oder Galerie).
 - [ ] Inhalt ist vollständig und in Markdown formatiert.
 - [ ] Tags/Hashtags sind sinnvoll gesetzt.
-- [ ] Video-URL funktioniert (falls verwendet).
+- [ ] Video-URLs funktionieren und öffnen im neuen Tab (falls verwendet).
 - [ ] Bei Planung: Datum liegt in der Zukunft.
 - [ ] Vorschau geprüft.
 
@@ -224,6 +227,6 @@ Fremde Beiträge sind ausgenommen; dafür ist die Moderation
 | „Der geplante Zeitpunkt muss in der Zukunft liegen.“ | `ScheduledAt` liegt in der Vergangenheit |
 | Slug wird nicht übernommen | Slug ist bereits vergeben; das System erzeugt einen eindeutigen Suffix |
 | Bild wird nicht angezeigt | Upload fehlgeschlagen oder Storage-Pfad nicht erreichbar |
-| Video erscheint nur als Link | Plattform wird nicht sicher eingebettet (z. B. unbekannte URL) |
+| Video erscheint nur als Link | Plattform wird nicht sicher eingebettet oder kein Thumbnail ermittelbar (z. B. unbekannte URL) |
 | Beitrag erscheint nicht öffentlich | Status ist nicht `Published` oder `PublishedAt` fehlt |
 | „Forbidden“ beim Bearbeiten | Der Beitrag gehört einem anderen Autor |

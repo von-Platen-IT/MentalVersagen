@@ -70,8 +70,10 @@ Link teilen — ohne Login und ohne JavaScript.
 **So speicherst du eine Auswahl als Lesezeichen:**
 
 1. Auf der Startseite Kategorie, Hashtag und Sortierung wählen.
-2. Auf das **Lesezeichen-Icon** in der Filterzeile klicken (der Hover-Text
-   erklärt die Funktion) — die aktuelle URL wird in die Zwischenablage kopiert.
+2. Auf das **Bookmark-Icon** in der Filterzeile klicken. Der Hover-Text lautet
+   „Bookmark in die Zwischenablage kopieren“ — die aktuelle URL wird in die
+   Zwischenablage kopiert. Nach dem Kopieren erscheint kurz die Bestätigung
+   „Bookmark in die Zwischenablage kopiert.“ (Screenreader: „Bookmark kopiert.“).
 3. Im Browser ein Lesezeichen anlegen und die kopierte URL einfügen.
 4. Beim nächsten Aufruf öffnet sich die Liste direkt mit denselben Filtern.
 
@@ -98,7 +100,8 @@ Zusätzlich zeigt ein kleines Icon im Kartenkopf den **Ursprung** des Beitrags:
 ### Artikel-Detailseite (`/Articles/{slug}`)
 
 - Zeigt **Titelbild**, Titel, Autor, Kategorie-Badge, Kurzbeschreibung, Inhalt
-  und – falls vorhanden – Bilder und Video-Einbettungen.
+  und – falls vorhanden – Bilder sowie Video-Thumbnails (Klick öffnet das Video
+  in einem neuen Tab).
 - Für `Satire` und `Verschwörungstheorien` erscheint ein Hinweistext
   (Disclaimer).
 - **Bewertung:** Angemeldete Nutzer können den Beitrag mit 👍/👎 bewerten

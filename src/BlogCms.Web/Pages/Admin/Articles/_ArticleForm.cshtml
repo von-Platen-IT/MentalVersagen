@@ -60,14 +60,18 @@
             <span asp-validation-for="TitleImageUrl" class="mv-text-danger"></span>
         </div>
 
-        <div class="mv-create__field">
-            <label asp-for="VideoUrl" class="form-label">
-                Video-URL
-                <partial name="_InfoTooltip" model="@("YouTube, Vimeo, X oder TikTok. Die URL wird serverseitig validiert und als sicherer Player eingebettet.")" />
+        <div class="mv-create__field mv-create__field--full">
+            <label asp-for="VideoUrls" class="form-label">
+                Video-URLs
+                <partial name="_InfoTooltip" model="@("YouTube, Vimeo, X oder TikTok – eine URL pro Zeile. Jedes Video erscheint als Thumbnail; ein Klick öffnet es in einem neuen Tab.")" />
             </label>
-            <input asp-for="VideoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
-            <div class="form-text">Wird automatisch als sicherer oEmbed-Player eingebettet.</div>
-            <span asp-validation-for="VideoUrl" class="mv-text-danger"></span>
+            <textarea asp-for="VideoUrls" class="form-control font-monospace" rows="3"
+                      placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/..."></textarea>
+            <div class="form-text">
+                Eine URL pro Zeile. Jedes Video wird als verkleinertes Thumbnail unter dem Beitrag angezeigt
+                und öffnet sich beim Klick in einem neuen Tab.
+            </div>
+            <span asp-validation-for="VideoUrls" class="mv-text-danger"></span>
         </div>
 
         <div class="mv-create__field">

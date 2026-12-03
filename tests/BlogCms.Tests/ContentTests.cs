@@ -220,7 +220,7 @@ public class ArticleServiceTests
         var request = new BlogCms.Infrastructure.Content.ArticlePostRequest(
             "Titel", null, null, "Teaser", "Inhalt",
             CategoryIds.Politik, ArticleAccessLevel.Public, ArticleStatus.Draft,
-            null, [], [], null, null, [], [Guid.NewGuid()]);
+            null, [], [], [], null, [], [Guid.NewGuid()]);
 
         Assert.True(request.HasTitleImageSource(hasExistingImage: false));
     }
@@ -317,25 +317,57 @@ public class VideoEmbedRendererTests
     }
 
     [Fact]
-    public void Render_ProducesDirectIframe_WithAllowAttributes()
+    public void RenderThumbnail_ProducesLinkOpeningInNewTab()
     {
         var embed = new VideoEmbed
         {
             Platform = VideoPlatform.YouTube,
             OriginalUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            EmbedHtml = "<iframe src=\"https://www.youtube.com/embed/dQw4w9WgXcQ\"></iframe>"
+            ThumbnailUrl = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
         };
 
-        var html = BlogCms.Web.Content.VideoEmbedRenderer.Render(embed);
+        var html = BlogCms.Web.Content.VideoEmbedRenderer.RenderThumbnail(embed);
 
-        Assert.Contains("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", html);
-        Assert.Contains("allowfullscreen", html);
-        Assert.Contains("allow=\"accelerometer", html);
-        Assert.DoesNotContain("srcdoc", html);
+        Assert.Contains("<a ", html);
+        Assert.Contains("target=\"_blank\"", html);
+        Assert.Contains("<img", html);
+        Assert.DoesNotContain("<iframe", html);
+        Assert.Contains("https://www.youtube.com/watch?v=dQw4w9WgXcQ", html);
     }
 
     [Fact]
-    public void Render_FallsBackToLink_ForUnsupportedPlatform()
+    public void ResolveThumbnailUrl_PrefersStoredThumbnail()
+    {
+        var result = BlogCms.Web.Content.VideoEmbedRenderer.ResolveThumbnailUrl(
+            VideoPlatform.YouTube,
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://example.com/custom.jpg");
+
+        Assert.Equal("https://example.com/custom.jpg", result);
+    }
+
+    [Fact]
+    public void ResolveThumbnailUrl_DerivesYouTubeThumbnail()
+    {
+        var result = BlogCms.Web.Content.VideoEmbedRenderer.ResolveThumbnailUrl(
+            VideoPlatform.YouTube,
+            "https://youtu.be/dQw4w9WgXcQ",
+            null);
+
+        Assert.Equal("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", result);
+    }
+
+    [Fact]
+    public void ResolveWatchUrl_BuildsYouTubeWatchUrl()
+    {
+        var result = BlogCms.Web.Content.VideoEmbedRenderer.ResolveWatchUrl(
+            VideoPlatform.YouTube, "https://youtu.be/dQw4w9WgXcQ");
+
+        Assert.Equal("https://www.youtube.com/watch?v=dQw4w9WgXcQ", result);
+    }
+
+    [Fact]
+    public void RenderThumbnail_FallsBackToLink_ForUnsupportedPlatform()
     {
         var embed = new VideoEmbed
         {
@@ -343,9 +375,31 @@ public class VideoEmbedRendererTests
             OriginalUrl = "https://example.com/video"
         };
 
-        var html = BlogCms.Web.Content.VideoEmbedRenderer.Render(embed);
+        var html = BlogCms.Web.Content.VideoEmbedRenderer.RenderThumbnail(embed);
 
         Assert.Contains("<a href=", html);
         Assert.DoesNotContain("<iframe", html);
+        Assert.DoesNotContain("<img", html);
+    }
+
+    [Fact]
+    public void ParseVideoUrls_SplitsLinesAndDeduplicates()
+    {
+        var result = BlogCms.Infrastructure.Content.ArticlePostRequest.ParseVideoUrls(
+            "https://youtu.be/dQw4w9WgXcQ\r\nhttps://youtu.be/dQw4w9WgXcQ,https://vimeo.com/123");
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal("https://youtu.be/dQw4w9WgXcQ", result[0]);
+        Assert.Equal("https://vimeo.com/123", result[1]);
+    }
+
+    [Fact]
+    public void ParseVideoUrls_IgnoresUnsafeSchemes()
+    {
+        var result = BlogCms.Infrastructure.Content.ArticlePostRequest.ParseVideoUrls(
+            "javascript:alert(1)\nhttps://youtu.be/dQw4w9WgXcQ");
+
+        Assert.Single(result);
+        Assert.Equal("https://youtu.be/dQw4w9WgXcQ", result[0]);
     }
 }

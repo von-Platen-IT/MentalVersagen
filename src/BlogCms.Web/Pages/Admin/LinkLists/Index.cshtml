@@ -5,7 +5,7 @@
     var header = new BlogCms.Web.Models.PageHeaderModel
     {
         Title = "Kuratierungen",
-        Sub = "Linklisten (Linklisten) verwalten."
+        Sub = "Redaktionelle Linklisten verwalten."
     };
 }
 
@@ -26,66 +26,64 @@
         <div class="mv-teaser mb-3">@error</div>
     }
 
-    <div class="row">
-        <div class="col-md-7">
-            <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th>Title</th>
-                        <th>Slug</th>
-                        <th>Akten</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                @foreach (var list in Model.LinkLists)
-                {
-                    <tr>
-                        <td>@list.Title</td>
-                        <td><code>/LinkLists/@list.Slug</code></td>
-                        <td>@list.Items.Count</td>
-                        <td class="text-end">
-                            <a class="btn btn-sm btn-outline-secondary" asp-page="Edit" asp-route-id="@list.Id">Bearbeiten</a>
-                            <a class="btn btn-sm btn btn-primary" asp-page="/LinkLists/Details" asp-route-slug="@list.Slug" target="_blank">Ansehen</a>
-                            <form method="post" asp-page-handler="Delete" asp-route-id="@list.Id" class="d-inline"
-                                  onsubmit="return confirm('Linkliste wirklich löschen?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Löschen</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-
-            @if (Model.LinkLists.Count == 0)
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Slug</th>
+                    <th>Akten</th>
+                    <th class="text-end">Aktionen</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var list in Model.LinkLists)
             {
-                <p class="text-muted">Noch keine Linklisten vorhanden.</p>
+                <tr>
+                    <td>@list.Title</td>
+                    <td><code>/LinkLists/@list.Slug</code></td>
+                    <td>@list.Items.Count</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary me-1" asp-page="Edit" asp-route-id="@list.Id">Bearbeiten</a>
+                        <a class="btn btn-sm btn-primary me-1" asp-page="/LinkLists/Details" asp-route-slug="@list.Slug" target="_blank">Ansehen</a>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@list.Id" class="d-inline"
+                              onsubmit="return confirm('Linkliste wirklich löschen?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Löschen</button>
+                        </form>
+                    </td>
+                </tr>
             }
-        </div>
-
-        <div class="col-md-5">
-            <div class="mv-case">
-                <div class="mv-case__head">
-                    <span>NEUE LINKLISTE</span>
-                </div>
-                <div class="mv-case__body">
-                    <form method="post" asp-page-handler="Create">
-                        <div class="mb-2">
-                            <label class="form-label" for="Title">Titel</label>
-                            <input class="form-control" id="Title" name="Title" required />
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label" for="Slug">Slug (optional)</label>
-                            <input class="form-control" id="Slug" name="Slug" placeholder="automatisch aus Titel" />
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label" for="Description">Beschreibung</label>
-                            <textarea class="form-control" id="Description" name="Description" rows="2"></textarea>
-                        </div>
-                        <button type="submit" class="btn btn-primary">Anlegen</button>
-                    </form>
-                </div>
-            </div>
-        </div>
+            </tbody>
+        </table>
     </div>
+
+    @if (Model.LinkLists.Count == 0)
+    {
+        <p class="text-muted">Noch keine Linklisten vorhanden.</p>
+    }
+
+    <details class="mv-case mt-4">
+        <summary class="mv-case__head" style="cursor: pointer;">
+            <span>NEUE LINKLISTE ANLEGEN</span>
+        </summary>
+        <div class="mv-case__body">
+            <form method="post" asp-page-handler="Create">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="Title">Titel</label>
+                        <input class="form-control" id="Title" name="Title" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="Slug">Slug (optional)</label>
+                        <input class="form-control" id="Slug" name="Slug" placeholder="automatisch aus Titel" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="Description">Beschreibung</label>
+                        <textarea class="form-control" id="Description" name="Description" rows="2"></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">Anlegen</button>
+            </form>
+        </div>
+    </details>
 </div>

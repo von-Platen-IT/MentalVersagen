@@ -33,7 +33,7 @@ public sealed record ArticlePostRequest(
     DateTime? ScheduledAt,
     IReadOnlyList<string> Tags,
     IReadOnlyList<string> Hashtags,
-    string? VideoUrl,
+    IReadOnlyList<string> VideoUrls,
     ArticleUpload? CoverUpload,
     IReadOnlyList<ArticleUpload> ContentUploads,
     IReadOnlyList<Guid> UploadedImageIds,
@@ -57,6 +57,30 @@ public sealed record ArticlePostRequest(
     /// single place that normalizes hashtags.
     /// </summary>
     public static IReadOnlyList<string> ParseHashtags(string? value) => ParseList(value);
+
+    /// <summary>
+    /// Splits the multi-line video field into distinct absolute http(s) URLs.
+    /// Entries may be separated by newlines, commas or semicolons. Anything that is
+    /// not an absolute http/https URL is ignored, so no unsafe schemes reach the
+    /// renderer.
+    /// </summary>
+    public static IReadOnlyList<string> ParseVideoUrls(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return [];
+        }
+
+        return value
+            .Split(['\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(IsAbsoluteHttpUrl)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static bool IsAbsoluteHttpUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
     /// <summary>Parses comma-separated editor image ids into distinct GUIDs.</summary>
     public static IReadOnlyList<Guid> ParseUploadedImageIds(string? value)

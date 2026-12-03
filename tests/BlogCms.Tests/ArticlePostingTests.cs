@@ -53,7 +53,7 @@ public class ArticlePostingServiceTests
         string? titleImageUrl = "https://example.com/cover.jpg",
         ArticleStatus status = ArticleStatus.Published,
         DateTime? scheduledAt = null,
-        string? videoUrl = null,
+        string? videoUrls = null,
         ArticleUpload? coverUpload = null,
         string? tags = null,
         ArticleOrigin origin = ArticleOrigin.Human) =>
@@ -61,7 +61,7 @@ public class ArticlePostingServiceTests
             title, slug, titleImageUrl, "Kurzer Teaser", "Inhalt in Markdown",
             CategoryIds.Politik, ArticleAccessLevel.Public, status, scheduledAt,
             ArticlePostRequest.ParseTags(tags), ArticlePostRequest.ParseHashtags(null),
-            videoUrl, coverUpload, [], [], origin);
+            ArticlePostRequest.ParseVideoUrls(videoUrls), coverUpload, [], [], origin);
 
     [Fact]
     public async Task CreateAsync_StoresOrigin()
@@ -106,7 +106,7 @@ public class ArticlePostingServiceTests
         var request = new ArticlePostRequest(
             "Nur eine Idee", null, null, "", "",
             CategoryIds.Politik, ArticleAccessLevel.Public, ArticleStatus.Draft,
-            null, [], [], null, null, [], []);
+            null, [], [], [], null, [], []);
 
         Assert.Empty(service.Validate(request, hasExistingImage: false));
     }
@@ -118,7 +118,7 @@ public class ArticlePostingServiceTests
         var request = new ArticlePostRequest(
             "Titel", null, "https://example.com/cover.jpg", "", "",
             CategoryIds.Politik, ArticleAccessLevel.Public, ArticleStatus.Published,
-            null, [], [], null, null, [], []);
+            null, [], [], [], null, [], []);
 
         var errors = service.Validate(request, hasExistingImage: false);
 
@@ -245,18 +245,69 @@ public class ArticlePostingServiceTests
         var (service, db) = CreateService();
         var authorId = await CreateUserAsync(db);
         var created = await service.CreateAsync(
-            BuildRequest(title: "Video-Artikel", videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+            BuildRequest(title: "Video-Artikel", videoUrls: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
             authorId);
 
         Assert.Single(await db.VideoEmbeds.Where(v => v.ArticleId == created.Article!.Id).ToListAsync());
 
         var updated = await service.UpdateAsync(
             created.Article!.Id,
-            BuildRequest(title: "Video-Artikel", videoUrl: ""),
+            BuildRequest(title: "Video-Artikel", videoUrls: ""),
             authorId);
 
         Assert.True(updated.Succeeded);
         Assert.Empty(await db.VideoEmbeds.Where(v => v.ArticleId == created.Article.Id).ToListAsync());
+    }
+
+    [Fact]
+    public async Task CreateAsync_StoresMultipleVideoEmbeds()
+    {
+        var (service, db) = CreateService();
+        var authorId = await CreateUserAsync(db);
+
+        var created = await service.CreateAsync(
+            BuildRequest(
+                title: "Video-Artikel",
+                videoUrls: "https://www.youtube.com/watch?v=dQw4w9WgXcQ\nhttps://youtu.be/abcdefghijk"),
+            authorId);
+
+        Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(e => e.Message)));
+        var embeds = await db.VideoEmbeds
+            .Where(v => v.ArticleId == created.Article!.Id)
+            .OrderBy(v => v.OriginalUrl)
+            .ToListAsync();
+
+        Assert.Equal(2, embeds.Count);
+        Assert.Contains(embeds, e => e.OriginalUrl.EndsWith("dQw4w9WgXcQ", StringComparison.Ordinal));
+        Assert.Contains(embeds, e => e.OriginalUrl.EndsWith("abcdefghijk", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ReplacesOnlyRemovedVideoEmbeds()
+    {
+        var (service, db) = CreateService();
+        var authorId = await CreateUserAsync(db);
+
+        var created = await service.CreateAsync(
+            BuildRequest(
+                title: "Video-Artikel",
+                videoUrls: "https://www.youtube.com/watch?v=dQw4w9WgXcQ\nhttps://youtu.be/abcdefghijk"),
+            authorId);
+
+        var updated = await service.UpdateAsync(
+            created.Article!.Id,
+            BuildRequest(
+                title: "Video-Artikel",
+                videoUrls: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+            authorId);
+
+        Assert.True(updated.Succeeded, string.Join("; ", updated.Errors.Select(e => e.Message)));
+        var embeds = await db.VideoEmbeds
+            .Where(v => v.ArticleId == created.Article!.Id)
+            .ToListAsync();
+
+        Assert.Single(embeds);
+        Assert.EndsWith("dQw4w9WgXcQ", embeds[0].OriginalUrl, StringComparison.Ordinal);
     }
 
     [Fact]

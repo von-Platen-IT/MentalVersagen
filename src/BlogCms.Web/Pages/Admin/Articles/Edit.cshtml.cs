@@ -89,7 +89,7 @@ public class EditModel : PageModel
             ScheduledAt = article.ScheduledAt?.ToLocalTime(),
             Tags = string.Join(", ", article.ArticleTags.Select(at => at.Tag!.Name)),
             Hashtags = string.Join(", ", article.ArticleHashtags.Select(ah => ah.Hashtag!.Name)),
-            VideoUrl = article.VideoEmbeds.FirstOrDefault()?.OriginalUrl
+            VideoUrls = string.Join("\n", article.VideoEmbeds.Select(v => v.OriginalUrl))
         };
 
         await LoadCategoriesAsync();

@@ -208,28 +208,33 @@ public sealed class ArticlePostingService : IArticlePostingService
     {
         var errors = new List<PostError>();
 
-        if (!string.IsNullOrWhiteSpace(request.VideoUrl))
+        if (request.VideoUrls.Count > 0)
         {
-            // An oEmbed failure must not lose the article; the URL is stored as a link.
-            OEmbedResult resolved;
-            try
+            var resolvedVideos = new List<VideoEmbedInput>(request.VideoUrls.Count);
+            foreach (var url in request.VideoUrls)
             {
-                resolved = await _oEmbed.ResolveAsync(request.VideoUrl, cancellationToken);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                _logger.LogWarning(ex, "oEmbed-Auflösung für {VideoUrl} fehlgeschlagen.", request.VideoUrl);
-                resolved = new OEmbedResult(VideoPlatform.Other, false, null, null);
+                // An oEmbed failure must not lose the article; the URL is still stored
+                // and rendered through the thumbnail/link fallback.
+                OEmbedResult resolved;
+                try
+                {
+                    resolved = await _oEmbed.ResolveAsync(url, cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogWarning(ex, "oEmbed-Auflösung für {VideoUrl} fehlgeschlagen.", url);
+                    resolved = new OEmbedResult(_oEmbed.DetectPlatform(url), false, null, null);
+                }
+
+                resolvedVideos.Add(new VideoEmbedInput(url, resolved));
             }
 
-            await _articles.SetVideoEmbedAsync(article.Id, request.VideoUrl, resolved, cancellationToken);
+            await _articles.SetVideoEmbedsAsync(article.Id, resolvedVideos, cancellationToken);
         }
         else if (clearVideoWhenEmpty)
         {
-            // Clearing the VideoUrl field on Edit removes existing video embeds.
-            await _articles.SetVideoEmbedAsync(
-                article.Id, string.Empty,
-                new OEmbedResult(VideoPlatform.Other, false, null, null), cancellationToken);
+            // Clearing the video field on Edit removes all existing video embeds.
+            await _articles.SetVideoEmbedsAsync(article.Id, [], cancellationToken);
         }
 
         if (request.CoverUpload is not null)

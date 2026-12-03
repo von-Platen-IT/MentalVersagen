@@ -13,7 +13,8 @@
 // - Download: den aktuellen Markdown-Quelltext als .md-Datei herunterladen.
 // - Bild-Button: AJAX-Upload (/api/media/upload), fügt ![alt](url) ein und
 //   merkt sich die Asset-Id im Hidden-Feld #UploadedImageIds.
-// - Video-Button: setzt das VideoUrl-Feld und fügt einen Markdown-Verweis ein.
+// - Video-Button: hängt die URL an das VideoUrls-Feld an und fügt einen
+//   Markdown-Verweis ein.
 // - Bildergalerie (nur Create): hochgeladene Bilder als Thumbnails; Klick fügt
 //   das Bild an der Cursorposition ein.
 (function () {
@@ -233,14 +234,30 @@
             return;
         }
 
-        var field = document.getElementById('VideoUrl');
+        url = url.trim();
+
+        // Bereits erfasste URLs werden nicht dupliziert; jede URL steht in einer
+        // eigenen Zeile.
+        var field = document.getElementById('VideoUrls');
         if (field) {
-            field.value = url;
-            field.dispatchEvent(new Event('change', { bubbles: true }));
+            var lines = field.value
+                .split('\n')
+                .map(function (line) { return line.trim(); })
+                .filter(function (line) { return line.length > 0; });
+
+            var exists = lines.some(function (line) {
+                return line.toLowerCase() === url.toLowerCase();
+            });
+
+            if (!exists) {
+                lines.push(url);
+                field.value = lines.join('\n');
+                field.dispatchEvent(new Event('change', { bubbles: true }));
+            }
         }
 
-        // Sichtbarer Verweis im Textlauf; das Video wird zusätzlich unter dem
-        // Artikel eingebettet (bestehende oEmbed-Logik).
+        // Sichtbarer Verweis im Textlauf; das Video erscheint zusätzlich als
+        // Thumbnail unter dem Artikel (bestehende VideoEmbed-Logik).
         editor.codemirror.replaceSelection('[▶ Video ansehen](' + url + ')');
     }
 

@@ -1732,6 +1732,64 @@ input[type="file"]::file-selector-button {
   }
 }
 
+/* ---------- Video-Thumbnails (Klick öffnet den Player im neuen Tab) ---------- */
+/*
+ * Ein Thumbnail pro Video. Bewusst kein iframe: Die Seite lädt nur das Vorschaubild,
+ * das Video selbst öffnet sich erst nach einem Klick in einem neuen Tab.
+ */
+.mv-video-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+.mv-video-thumb {
+  position: relative;
+  display: block;
+  width: 160px;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--mv-border);
+  background: var(--mv-bg-card);
+  overflow: hidden;
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+
+.mv-video-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mv-video-thumb__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.28);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .mv-video-thumb:hover,
+  .mv-video-thumb:focus-visible {
+    border-color: rgba(var(--mv-red-rgb), 0.55);
+    box-shadow: var(--mv-glow-red-soft);
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 576px) {
+  .mv-video-thumb {
+    width: calc(50% - 0.3rem);
+  }
+}
+
 /* ---------- Kommentar-Thumbnails (48px, Klick öffnet die Lightbox) ---------- */
 /*
  * Kommentarbilder erscheinen nur als kleines Vorschaubild (48px Höhe, Breite

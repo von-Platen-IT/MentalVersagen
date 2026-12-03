@@ -587,15 +587,15 @@
     var bookmarkHint = document.querySelector('[data-bookmark-hint]');
     if (bookmarkButton) {
         var bookmarkTitle = bookmarkButton.getAttribute('title')
-            || 'Diese Auswahl als Lesezeichen speichern';
+            || 'Bookmark in die Zwischenablage kopieren';
         var bookmarkResetTimer = null;
 
         var showBookmarkFeedback = function () {
-            var copied = 'Link kopiert – jetzt als Lesezeichen speichern';
+            var copied = 'Bookmark in die Zwischenablage kopiert.';
             bookmarkButton.setAttribute('title', copied);
             bookmarkButton.setAttribute('aria-label', copied);
             if (bookmarkHint) {
-                bookmarkHint.textContent = 'Link kopiert.';
+                bookmarkHint.textContent = 'Bookmark kopiert.';
             }
             if (bookmarkResetTimer) {
                 window.clearTimeout(bookmarkResetTimer);

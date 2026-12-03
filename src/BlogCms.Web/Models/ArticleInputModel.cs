@@ -64,8 +64,8 @@ public class ArticleInputModel
     [Display(Name = "Inhalt (Markdown)")]
     public string ContentMarkdown { get; set; } = string.Empty;
 
-    [Display(Name = "Video-URL (YouTube, Vimeo, X, TikTok)")]
-    public string? VideoUrl { get; set; }
+    [Display(Name = "Video-URLs (eine pro Zeile)")]
+    public string? VideoUrls { get; set; }
 
     [Display(Name = "Titelbild hochladen")]
     public IFormFile? ImageUpload { get; set; }
@@ -106,7 +106,7 @@ public class ArticleInputModel
             ScheduledAt,
             ArticlePostRequest.ParseTags(Tags),
             ArticlePostRequest.ParseHashtags(Hashtags),
-            VideoUrl,
+            ArticlePostRequest.ParseVideoUrls(VideoUrls),
             ImageUpload is { Length: > 0 }
                 ? new ArticleUpload(ImageUpload.OpenReadStream(), ImageUpload.FileName)
                 : null,

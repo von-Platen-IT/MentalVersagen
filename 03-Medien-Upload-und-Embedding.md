@@ -32,37 +32,40 @@ Fachliche Referenz: [`FeatureFix1.MD`](FeatureFix1.MD) (Regeln BR-022, BR-050 bi
 ## Teil B — Video-Verknüpfung (oEmbed)
 
 ### Funktionale Anforderungen
-- Nutzer/Redakteur fügt eine Video-URL ein (YouTube, Vimeo, X/Twitter, TikTok, ggf. weitere).
+- Nutzer/Redakteur fügt eine oder mehrere Video-URLs ein (YouTube, Vimeo, X/Twitter, TikTok, ggf. weitere) — eine URL pro Zeile.
 - **Eigene/extern gehostete Videos (BR-054):** Die Einbindung ist grundsätzlich vorgesehen,
   ohne dass das Blog das Video selbst speichern oder ausliefern muss; die konkrete Plattform
   bleibt offen (kein Anbieter-Lock-in, BR-055). Eigenes Video-Hosting ist v1 weiterhin
   Out-of-Scope (siehe `00-Uebersicht.md`).
 - Backend erkennt die Plattform anhand der URL-Struktur (Pattern-Matching) und setzt `VideoEmbed.Platform` entsprechend; unbekannte Muster werden als `Other` markiert und nicht automatisch eingebettet, sondern nur als Link dargestellt.
-- Backend ruft den passenden **oEmbed-Endpunkt** der Plattform auf, speichert den zurückgegebenen `EmbedHtml` sowie `ThumbnailUrl` in `VideoEmbed`.
+- Backend ruft den passenden **oEmbed-Endpunkt** der Plattform auf und speichert den zurückgegebenen `EmbedHtml` sowie `ThumbnailUrl` in `VideoEmbed`.
+- Mehrere Videos pro Artikel werden als mehrere `VideoEmbed`-Zeilen gespeichert (1:n). Beim Speichern werden unveränderte URLs beibehalten, entfernte gelöscht und neue ergänzt.
+- Auf der Artikelseite wird **pro Video ein Thumbnail** angezeigt; ein Klick öffnet das Video in einem neuen Tab. Es wird kein großer iframe-Player mehr unter dem Text gerendert.
 - Der Abruf erfolgt serverseitig und wird zwischengespeichert (nicht bei jedem Seitenaufruf erneut) — bei Bedarf lässt sich der Cache erneuern (z. B. wenn eine Plattform ihr Embed-Format ändert).
 
 ### Sicherheit
 - Beim Rendern wird **kein** vom Nutzer beeinflussbares HTML injiziert. Stattdessen wird die
   Video-ID serverseitig mit einem strikten Muster (YouTube: 11 Zeichen `[A-Za-z0-9_-]`,
-  Vimeo: numerisch) aus der Original-URL extrahiert und daraus eine feste, vertrauenswürdige
-  Embed-URL gebaut (`youtube-nocookie.com/embed/{id}` bzw. `player.vimeo.com/video/{id}`).
-  Dadurch entfällt das XSS-Risiko über manipulierte Embed-Inhalte vollständig.
-- Das eingebettete `<iframe>` läuft weiterhin in einem **sandboxed `<iframe>`**
-  (`sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"`). `allow-same-origin`
-  ist erforderlich, damit der plattformfremde Player seine eigene Origin behalten und abspielen
-  kann; da die eingebettete URL ausschließlich aus einer validierten ID konstruiert wird, ist
-  dies unkritisch.
-- Plattformen, die kein sicheres iframe-Embedding erlauben (X/TikTok liefern `blockquote`+`script`),
-  werden als einfacher Link dargestellt.
-- Der oEmbed-Abruf dient weiterhin der Plattform-Erkennung und Thumbnail-Ermittlung; das
-  zurückgegebene `EmbedHtml` wird nicht mehr roh ausgeliefert.
+  Vimeo: numerisch) aus der Original-URL extrahiert. Daraus werden eine feste Watch-URL
+  (`youtube.com/watch?v={id}` bzw. `vimeo.com/{id}`) und – falls kein oEmbed-Thumbnail vorliegt –
+  eine feste Thumbnail-URL (`i.ytimg.com/vi/{id}/hqdefault.jpg`) gebaut.
+- Das gerenderte Thumbnail ist ein `<a target="_blank" rel="noopener noreferrer nofollow">`
+  mit einem `<img>`. Es wird kein iframe und kein Fremd-HTML mehr ausgeliefert; das XSS-Risiko
+  über manipulierte Embed-Inhalte entfällt.
+- Plattformen, für die kein sicheres Thumbnail ermittelbar ist (X/TikTok liefern
+  `blockquote`+`script`), werden als einfacher Link dargestellt.
+- Der oEmbed-Abruf dient der Plattform-Erkennung und Thumbnail-Ermittlung; das
+  zurückgegebene `EmbedHtml` wird gespeichert, aber nicht mehr roh ausgeliefert.
+- **Datenschutz:** Thumbnails werden direkt vom Plattform-CDN geladen; dabei wird die
+  Besucher-IP an den Anbieter übertragen. Das Video selbst wird erst nach dem Klick geladen.
 
 ## Akzeptanzkriterien
 
 - [ ] Upload einer Datei mit falscher Endung, aber echtem Bildinhalt, wird korrekt anhand des Dateiinhalts validiert.
 - [ ] EXIF-Daten sind nach Verarbeitung aus dem gespeicherten Bild entfernt.
 - [ ] Eine eingefügte Video-URL einer nicht unterstützten Plattform wird als einfacher Link angezeigt, nicht als eingebettetes iframe.
-- [ ] Eingebettete Videos laufen in einem sandboxed iframe, verifizierbar im gerenderten HTML.
+- [ ] Mehrere Video-URLs erzeugen mehrere `VideoEmbed`-Zeilen und mehrere Thumbnails.
+- [ ] Jedes Thumbnail öffnet das Video über einen Link mit `target="_blank"`; es wird kein iframe gerendert.
 - [ ] Kommentar-Bild-Uploads sind auf ein kleineres Limit begrenzt als Artikel-Uploads.
 - [ ] Ein Beitrag ohne Titelbild (externe URL oder Upload) kann nicht veröffentlicht werden.
 - [ ] Ein externes Titelbild (URL) wird ohne eigenen Upload korrekt angezeigt.

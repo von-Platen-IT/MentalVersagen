@@ -149,12 +149,15 @@
 
     @if (Model.CanReadContent && article.VideoEmbeds.Count > 0)
     {
-        <div class="mv-doc mt-3">
-            @foreach (var video in article.VideoEmbeds)
-            {
-                @Html.Raw(BlogCms.Web.Content.VideoEmbedRenderer.Render(video))
-            }
-        </div>
+        <section class="mv-doc mt-3" aria-label="Videos dieser Akte">
+            <p class="meta-mono mb-2">Videos dieser Akte</p>
+            <div class="mv-video-thumbs">
+                @foreach (var video in article.VideoEmbeds)
+                {
+                    @Html.Raw(BlogCms.Web.Content.VideoEmbedRenderer.RenderThumbnail(video))
+                }
+            </div>
+        </section>
     }
 
     @if (Model.CanReadContent && Model.GalleryImages.Count > 0)

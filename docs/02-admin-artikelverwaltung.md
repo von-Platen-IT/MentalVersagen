@@ -63,7 +63,7 @@ Folgende Felder stehen zur Verfügung:
 | **Tags** | nein | kommagetrennt (auch `;` oder Zeilenumbruch); neue Tags werden automatisch angelegt |
 | **Hashtags** | nein | kommagetrennt, mit oder ohne führendes `#`; eigene Struktur für Filter/Navigation |
 | **Inhalt (Markdown)** | ja | Editor mit Live-Vorschau (EasyMDE); wird serverseitig gerendert und sanitized |
-| **Video-URL** | nein | YouTube, Vimeo, X, TikTok — wird per oEmbed aufgelöst |
+| **Video-URLs** | nein | YouTube, Vimeo, X, TikTok — eine URL pro Zeile; wird per oEmbed aufgelöst und als Thumbnail angezeigt |
 | **Bild hochladen** | nein | JPEG, PNG, WebP oder GIF; dient als Titelbild, wenn keine externe URL gesetzt ist |
 
 Nach dem Absenden wird der Artikel angelegt und man landet zurück in der
@@ -77,9 +77,11 @@ Nach dem Absenden wird der Artikel angelegt und man landet zurück in der
 - **Inhalt (Markdown):** Der Markdown-Text wird **nicht** roh ausgeliefert,
   sondern über Markdig gerendert und mit HtmlSanitizer bereinigt;
   `javascript:`-URLs werden entfernt (XSS-Schutz).
-- **Video-URL:** Es wird ausschließlich der offizielle oEmbed-Code verwendet,
-  eingebettet in ein `<iframe sandbox="allow-scripts allow-popups">` ohne
-  `allow-same-origin`. Nicht unterstützte Plattformen werden nur verlinkt.
+- **Video-URLs:** Eine URL pro Zeile. Der oEmbed-Abruf liefert Plattform und
+  Thumbnail; auf der Artikelseite erscheint pro Video ein verkleinertes
+  Thumbnail, das das Video in einem **neuen Tab** öffnet. Es wird kein iframe
+  mehr unter dem Text gerendert. Nicht unterstützte Plattformen werden als
+  einfacher Link dargestellt.
 - **Bild:** Die Datei wird anhand des echten Inhalts validiert, skaliert,
   optional nach WebP konvertiert und **ohne EXIF** gespeichert. Im Dev-Modus
   liegt sie unter `wwwroot/uploads` (Provider `Local`).
@@ -104,9 +106,9 @@ vorhandenen Inhalt automatisch.
   als Thumbnails angezeigt. Ein Klick auf ein Thumbnail fügt das Bild an der
   aktuellen Cursorposition in den Text ein. Über **„Bild hochladen"** lassen
   sich weitere Bilder direkt ergänzen.
-- **Video einfügen:** Der Video-Button fragt eine URL ab, trägt sie in das Feld
-  **Video-URL** ein und setzt einen Verweis im Text. Das Video wird wie bisher
-  unter dem Artikel eingebettet.
+- **Video einfügen:** Der Video-Button fragt eine URL ab, **hängt** sie an das
+  Feld **Video-URLs** an (eine URL pro Zeile) und setzt einen Verweis im Text.
+  Jedes Video erscheint als Thumbnail unter dem Artikel.
 - **Ohne JavaScript:** Der Editor ist ein Progressive Enhancement. Ohne
   JavaScript bleibt das normale Textfeld samt Datei-Upload vollständig nutzbar.
 
@@ -182,11 +184,11 @@ angelegt und verwaltet:
 ## Artikel bearbeiten (`/Admin/Articles/Edit?id=…`)
 
 - Das Formular ist mit den aktuellen Werten vorbefüllt (inkl. Tags als
-  kommagetrennte Liste und vorhandener Video-URL).
+  kommagetrennte Liste und aller vorhandenen Video-URLs, eine pro Zeile).
 - Beim Speichern werden Slug, Inhalt, Teaser, Kategorie, Premium, Status und
   Tags aktualisiert.
-- Wird eine Video-URL gesetzt, ersetzt sie vorhandene Video-Einbettungen des
-  Artikels.
+- Die Video-URLs werden abgeglichen: unveränderte URLs behalten ihre
+  oEmbed-Daten, entfernte URLs werden gelöscht, neue URLs ergänzt.
 - Wird ein Bild hochgeladen, wird es als weiteres Medien-Asset ergänzt.
 
 ## Artikel löschen

@@ -84,11 +84,19 @@ public sealed class ArticleWriteModel
     public string? TitleImageUrl { get; set; }
 
     /// <summary>
-    /// URL eines einzubettenden Videos (YouTube, Vimeo etc.). Leer lassen, um ein
-    /// bestehendes Video zu entfernen.
+    /// Einzelne Video-URL (YouTube, Vimeo etc.). Aus Kompatibilitätsgründen
+    /// weiterhin unterstützt; für mehrere Videos bitte <see cref="VideoUrls"/>
+    /// verwenden. Leer lassen, um bestehende Videos zu entfernen.
     /// </summary>
     /// <example>https://www.youtube.com/watch?v=dQw4w9WgXcQ</example>
     public string? VideoUrl { get; set; }
+
+    /// <summary>
+    /// Mehrere Video-URLs. Jedes Video wird als Thumbnail angezeigt. Eine leere
+    /// Liste entfernt alle bestehenden Videos.
+    /// </summary>
+    /// <example>["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtu.be/abcdefghijk"]</example>
+    public List<string> VideoUrls { get; set; } = [];
 
     /// <summary>Schlagwörter (Tags) für die Filterung.</summary>
     /// <example>["Innenpolitik", "Analyse"]</example>
@@ -162,8 +170,11 @@ public sealed class ArticleReadModel
 
     public string? TitleImageUrl { get; set; }
 
-    /// <summary>URL des eingebetteten Videos, sofern vorhanden.</summary>
+    /// <summary>Erste Video-URL (Kompatibilitätsfeld), sofern vorhanden.</summary>
     public string? VideoUrl { get; set; }
+
+    /// <summary>Alle Video-URLs des Artikels.</summary>
+    public List<string> VideoUrls { get; set; } = [];
 
     public List<string> Tags { get; set; } = [];
     public List<string> Hashtags { get; set; } = [];
@@ -196,6 +207,7 @@ public sealed class ArticleReadModel
         PublishedAt = article.PublishedAt,
         TitleImageUrl = article.TitleImageUrl,
         VideoUrl = article.VideoEmbeds.Select(v => v.OriginalUrl).FirstOrDefault(),
+        VideoUrls = article.VideoEmbeds.Select(v => v.OriginalUrl).ToList(),
         Tags = article.ArticleTags
             .Where(at => at.Tag is not null)
             .Select(at => at.Tag!.Name)

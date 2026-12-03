@@ -74,6 +74,13 @@ public sealed record ArticleQuery(
     ArticleFilterMatch Match = ArticleFilterMatch.Any);
 
 /// <summary>
+/// One video URL together with its resolved oEmbed metadata. Used by
+/// <see cref="IArticleService.SetVideoEmbedsAsync"/> to persist the embeds of an
+/// article in a single upsert.
+/// </summary>
+public sealed record VideoEmbedInput(string Url, OEmbedResult Resolved);
+
+/// <summary>
 /// Application service for article read/write operations, slug uniqueness,
 /// tag/hashtag management, ownership and the publish workflow.
 /// </summary>
@@ -171,8 +178,13 @@ public interface IArticleService
     /// <summary>Publishes all scheduled articles whose time has come; returns the count.</summary>
     Task<int> PublishDueScheduledAsync(CancellationToken cancellationToken = default);
 
-    Task SetVideoEmbedAsync(
-        Guid articleId, string url, OEmbedResult resolved, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Replaces the article's video embeds with the given list. URLs that are still
+    /// present are updated in place (so cached oEmbed data survives), missing URLs are
+    /// removed and new URLs are added. An empty list clears all embeds.
+    /// </summary>
+    Task SetVideoEmbedsAsync(
+        Guid articleId, IReadOnlyList<VideoEmbedInput> videos, CancellationToken cancellationToken = default);
 }
 
 public sealed class ArticleService : IArticleService
@@ -752,26 +764,57 @@ public sealed class ArticleService : IArticleService
         return due.Count;
     }
 
-    public async Task SetVideoEmbedAsync(
-        Guid articleId, string url, OEmbedResult resolved, CancellationToken cancellationToken = default)
+    public async Task SetVideoEmbedsAsync(
+        Guid articleId, IReadOnlyList<VideoEmbedInput> videos, CancellationToken cancellationToken = default)
     {
         var existing = await _db.VideoEmbeds
             .Where(v => v.ArticleId == articleId)
             .ToListAsync(cancellationToken);
 
-        _db.VideoEmbeds.RemoveRange(existing);
+        var existingByUrl = existing
+            .GroupBy(v => v.OriginalUrl.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        if (!string.IsNullOrWhiteSpace(url))
+        var requestedUrls = videos
+            .Select(v => v.Url.Trim())
+            .Where(url => url.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // Remove embeds whose URL is no longer part of the article.
+        var requestedSet = new HashSet<string>(requestedUrls, StringComparer.OrdinalIgnoreCase);
+        _db.VideoEmbeds.RemoveRange(
+            existing.Where(v => !requestedSet.Contains(v.OriginalUrl.Trim())));
+
+        foreach (var video in videos)
         {
-            _db.VideoEmbeds.Add(new VideoEmbed
+            var url = video.Url.Trim();
+            if (url.Length == 0)
             {
-                OwnerType = MediaOwnerType.Article,
-                ArticleId = articleId,
-                Platform = resolved.Platform,
-                OriginalUrl = url,
-                EmbedHtml = resolved.EmbedHtml ?? string.Empty,
-                ThumbnailUrl = resolved.ThumbnailUrl
-            });
+                continue;
+            }
+
+            if (existingByUrl.TryGetValue(url, out var embed))
+            {
+                // Update in place so the cached oEmbed data is refreshed without
+                // creating a duplicate row.
+                embed.Platform = video.Resolved.Platform;
+                embed.OriginalUrl = url;
+                embed.EmbedHtml = video.Resolved.EmbedHtml ?? string.Empty;
+                embed.ThumbnailUrl = video.Resolved.ThumbnailUrl;
+            }
+            else
+            {
+                _db.VideoEmbeds.Add(new VideoEmbed
+                {
+                    OwnerType = MediaOwnerType.Article,
+                    ArticleId = articleId,
+                    Platform = video.Resolved.Platform,
+                    OriginalUrl = url,
+                    EmbedHtml = video.Resolved.EmbedHtml ?? string.Empty,
+                    ThumbnailUrl = video.Resolved.ThumbnailUrl
+                });
+            }
         }
 
         await _db.SaveChangesAsync(cancellationToken);

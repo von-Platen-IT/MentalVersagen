@@ -6,11 +6,11 @@ using BlogCms.Domain.Enums;
 namespace BlogCms.Web.Content;
 
 /// <summary>
-/// Renders a <see cref="VideoEmbed"/> safely. Known platforms are embedded in a
-/// direct iframe whose URL is built server-side from a strictly validated video id
-/// (no user-supplied HTML is injected). Unknown platforms and URLs without a
-/// recognizable id fall back to a plain link
-/// (see 03-Medien-Upload-und-Embedding.md).
+/// Renders a <see cref="VideoEmbed"/> as a compact thumbnail link. The link points
+/// at the platform's public watch page and opens in a new tab; the thumbnail itself
+/// comes from the cached oEmbed data or is derived from a strictly validated video
+/// id. Unknown platforms and URLs without a recognizable id fall back to a plain
+/// link (see 03-Medien-Upload-und-Embedding.md).
 /// </summary>
 public static class VideoEmbedRenderer
 {
@@ -24,37 +24,88 @@ public static class VideoEmbedRenderer
         @"vimeo\.com/(?:video/)?(\d+)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    public static string Render(VideoEmbed embed)
+    /// <summary>
+    /// Renders a clickable thumbnail for the video. The snippet contains no iframe and
+    /// no user-supplied HTML, only encoded values from validated URLs.
+    /// </summary>
+    public static string RenderThumbnail(VideoEmbed embed)
     {
-        var embedUrl = ResolveEmbedUrl(embed.Platform, embed.OriginalUrl);
+        var watchUrl = ResolveWatchUrl(embed.Platform, embed.OriginalUrl);
+        var thumbnailUrl = ResolveThumbnailUrl(embed.Platform, embed.OriginalUrl, embed.ThumbnailUrl);
 
-        if (embedUrl is null)
+        if (string.IsNullOrWhiteSpace(watchUrl) || string.IsNullOrWhiteSpace(thumbnailUrl))
         {
             return RenderLink(embed.OriginalUrl);
         }
 
-        var safeUrl = WebUtility.HtmlEncode(embedUrl);
+        var safeHref = WebUtility.HtmlEncode(watchUrl);
+        var safeSrc = WebUtility.HtmlEncode(thumbnailUrl);
+        var safeTitle = WebUtility.HtmlEncode("Video in neuem Tab öffnen");
 
-        // The iframe URL is constructed from a validated id, so no untrusted HTML is
-        // injected. The sandbox keeps allow-same-origin so the cross-origin player can
-        // retain its own origin (required for playback); allow-scripts is needed by the
-        // player itself. This is the documented working configuration for YouTube/Vimeo.
         return
             $"""
-            <div class="ratio ratio-16x9 my-3">
-                <iframe src="{safeUrl}" loading="lazy" title="Externes Video"
-                        sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        referrerpolicy="strict-origin-when-cross-origin"
-                        allowfullscreen style="border:0;width:100%;height:100%"></iframe>
-            </div>
+            <a class="mv-video-thumb" href="{safeHref}" target="_blank"
+               rel="noopener noreferrer nofollow" title="{safeTitle}">
+                <img src="{safeSrc}" alt="{safeTitle}" loading="lazy" decoding="async" />
+                <span class="mv-video-thumb__play" aria-hidden="true">▶</span>
+            </a>
             """;
+    }
+
+    /// <summary>Backwards-compatible alias for <see cref="RenderThumbnail"/>.</summary>
+    public static string Render(VideoEmbed embed) => RenderThumbnail(embed);
+
+    /// <summary>
+    /// Resolves the image URL for a video thumbnail. A positive value stored by the
+    /// oEmbed lookup wins; otherwise a YouTube thumbnail is derived from the video id.
+    /// Returns <c>null</c> when no safe thumbnail can be produced.
+    /// </summary>
+    public static string? ResolveThumbnailUrl(VideoPlatform platform, string url, string? storedThumbnail)
+    {
+        if (!string.IsNullOrWhiteSpace(storedThumbnail)
+            && Uri.TryCreate(storedThumbnail, UriKind.Absolute, out var stored)
+            && (stored.Scheme == Uri.UriSchemeHttp || stored.Scheme == Uri.UriSchemeHttps))
+        {
+            return storedThumbnail;
+        }
+
+        return platform switch
+        {
+            VideoPlatform.YouTube => ResolveYouTubeId(url) is { } id
+                ? $"https://i.ytimg.com/vi/{id}/hqdefault.jpg"
+                : null,
+            _ => null
+        };
+    }
+
+    /// <summary>
+    /// Builds the public URL that opens the video in a new tab. Falls back to the
+    /// original URL when no id can be extracted.
+    /// </summary>
+    public static string ResolveWatchUrl(VideoPlatform platform, string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return string.Empty;
+        }
+
+        return platform switch
+        {
+            VideoPlatform.YouTube => ResolveYouTubeId(url) is { } id
+                ? $"https://www.youtube.com/watch?v={id}"
+                : url,
+            VideoPlatform.Vimeo => ResolveVimeoId(url) is { } id
+                ? $"https://vimeo.com/{id}"
+                : url,
+            _ => url
+        };
     }
 
     /// <summary>
     /// Builds a trusted embed URL from the original URL by extracting a validated
     /// video id. Returns <c>null</c> when the platform cannot be embedded safely
-    /// (e.g. X/TikTok, which deliver blockquote+script markup).
+    /// (e.g. X/TikTok, which deliver blockquote+script markup). Kept for callers that
+    /// still want a player URL; the article page now renders thumbnails instead.
     /// </summary>
     public static string? ResolveEmbedUrl(VideoPlatform platform, string url)
     {
@@ -65,26 +116,26 @@ public static class VideoEmbedRenderer
 
         return platform switch
         {
-            VideoPlatform.YouTube => ResolveYouTube(url),
-            VideoPlatform.Vimeo => ResolveVimeo(url),
+            VideoPlatform.YouTube => ResolveYouTubeId(url) is { } id
+                ? $"https://www.youtube-nocookie.com/embed/{id}"
+                : null,
+            VideoPlatform.Vimeo => ResolveVimeoId(url) is { } id
+                ? $"https://player.vimeo.com/video/{id}"
+                : null,
             _ => null
         };
     }
 
-    private static string? ResolveYouTube(string url)
+    private static string? ResolveYouTubeId(string url)
     {
         var match = YouTubeIdRegex.Match(url);
-        return match.Success
-            ? $"https://www.youtube-nocookie.com/embed/{match.Groups[1].Value}"
-            : null;
+        return match.Success ? match.Groups[1].Value : null;
     }
 
-    private static string? ResolveVimeo(string url)
+    private static string? ResolveVimeoId(string url)
     {
         var match = VimeoIdRegex.Match(url);
-        return match.Success
-            ? $"https://player.vimeo.com/video/{match.Groups[1].Value}"
-            : null;
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     private static string RenderLink(string url)

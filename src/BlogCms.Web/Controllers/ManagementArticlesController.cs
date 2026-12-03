@@ -349,8 +349,15 @@ public sealed class ManagementArticlesController : ControllerBase
         return null;
     }
 
-    private static ArticlePostRequest ToPostRequest(ArticleWriteModel model, Guid categoryId) =>
-        new(
+    private static ArticlePostRequest ToPostRequest(ArticleWriteModel model, Guid categoryId)
+    {
+        // Merge the plural field with the legacy single URL, preserving order and
+        // dropping duplicates. Invalid entries are filtered by ParseVideoUrls.
+        var videoUrls = (model.VideoUrls ?? [])
+            .Concat(string.IsNullOrWhiteSpace(model.VideoUrl) ? [] : new[] { model.VideoUrl })
+            .ToList();
+
+        return new ArticlePostRequest(
             Title: model.Title ?? string.Empty,
             Slug: model.Slug,
             TitleImageUrl: model.TitleImageUrl,
@@ -363,8 +370,9 @@ public sealed class ManagementArticlesController : ControllerBase
             ScheduledAt: model.ScheduledAt,
             Tags: model.Tags ?? [],
             Hashtags: model.Hashtags ?? [],
-            VideoUrl: model.VideoUrl,
+            VideoUrls: ArticlePostRequest.ParseVideoUrls(string.Join('\n', videoUrls)),
             CoverUpload: null,
             ContentUploads: [],
             UploadedImageIds: model.UploadedImageIds ?? []);
+    }
 }

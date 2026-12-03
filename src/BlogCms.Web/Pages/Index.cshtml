@@ -1,8 +1,11 @@
 ﻿@page
+@using Microsoft.Extensions.Options
 @using BlogCms.Infrastructure.Content
+@using BlogCms.Infrastructure.Membership
 @using BlogCms.Web.Content
 @using BlogCms.Web.Extensions
 @using BlogCms.Web.Seo
+@inject IOptions<MembershipOptions> MembershipOptionsAccessor
 @model IndexModel
 @{
     // Titel der Seite. Das Layout haengt den Seitennamen an - "Mentalversagen"
@@ -29,7 +32,7 @@
 <section class="hero-actions" aria-label="Schnellzugriff">
     <div class="hero-cta">
         @* „Mitglied werden" ist der primäre CTA und trägt den roten Glow. *@
-        @if (FeatureConfig.Value.MonetizationEnabled)
+        @if (FeatureConfig.Value.MonetizationEnabled && MembershipOptionsAccessor.Value.Enabled)
         {
             <a class="btn btn-primary" asp-page="/Unterstuetzer/Index">Mitglied werden</a>
         }
@@ -98,8 +101,8 @@
 
         <div class="mv-bookmark">
             <button type="button" class="mv-bookmark__button" data-bookmark-url
-                    title="Diese Auswahl als Lesezeichen speichern"
-                    aria-label="Diese Auswahl als Lesezeichen speichern">
+                    title="Bookmark in die Zwischenablage kopieren"
+                    aria-label="Bookmark in die Zwischenablage kopieren">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
                      stroke="currentColor" stroke-width="1.8"
                      stroke-linecap="round" stroke-linejoin="round"

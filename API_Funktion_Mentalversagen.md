@@ -166,7 +166,8 @@ Alle Endpunkte benötigen den Header `X-Api-Key`.
 | `status` | enum | ja | `Draft` \| `Published` \| `Scheduled` \| `Archived` |
 | `scheduledAt` | datetime \| null | bei `Scheduled` | ISO-8601, **UTC**, muss in der Zukunft liegen |
 | `titleImageUrl` | string \| null | bei `Published`/`Scheduled` | externe Bild-URL (Alternativ: `uploadedImageIds`) |
-| `videoUrl` | string \| null | nein | YouTube/Vimeo/X/TikTok; wird zu oEmbed eingebettet |
+| `videoUrls` | string[] | nein | YouTube/Vimeo/X/TikTok; jedes Video wird als Thumbnail angezeigt |
+| `videoUrl` | string \| null | nein | veraltetes Einzelfeld; wird mit `videoUrls` zusammengeführt |
 | `tags` | string[] | nein | Schlagwörter für die Filterung |
 | `hashtags` | string[] | nein | Hashtags **ohne** führendes `#` |
 | `uploadedImageIds` | uuid[] | nein | IDs bereits hochgeladener Bilder, die zugeordnet werden |
@@ -180,7 +181,8 @@ Alle Endpunkte benötigen den Header `X-Api-Key`.
 | `category`, `categoryName`, `categoryColor` | string | Kategorie-Slug, Anzeigename und Hex-Farbe |
 | `accessLevel`, `origin`, `originLabel`, `status` | enum/string | Klartextwerte |
 | `scheduledAt`, `publishedAt` | datetime \| null | ISO-8601 UTC |
-| `titleImageUrl`, `videoUrl` | string \| null | Medienreferenzen |
+| `titleImageUrl`, `videoUrl` | string \| null | Medienreferenzen (`videoUrl` = erstes Video) |
+| `videoUrls` | string[] | alle Video-URLs des Artikels |
 | `tags`, `hashtags` | string[] | gespeicherte Namen |
 | `mediaIds` | uuid[] | dem Artikel zugeordnete Medien |
 | `authorId` | uuid | Autor (bei API-Anlage der konfigurierte API-Benutzer) |

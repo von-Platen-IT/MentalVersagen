@@ -70,7 +70,7 @@
                 <ul class="navbar-nav flex-grow-1">
                     <li class="nav-item"><a class="nav-link" aria-current="@NavCurrent("/Index")" asp-page="/Index">Start</a></li>
                     <li class="nav-item"><a class="nav-link" aria-current="@NavCurrent("/Suche")" asp-page="/Suche">Suche</a></li>
-                    @if (FeatureConfig.Value.MonetizationEnabled)
+                    @if (FeatureConfig.Value.MonetizationEnabled && MembershipOptionsAccessor.Value.Enabled)
                     {
                         <li class="nav-item"><a class="nav-link" aria-current="@NavCurrent("/Unterstuetzer/Index")" asp-page="/Unterstuetzer/Index">Unterstützer</a></li>
                     }
