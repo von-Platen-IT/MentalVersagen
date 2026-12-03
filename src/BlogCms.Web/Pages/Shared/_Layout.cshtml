@@ -28,6 +28,16 @@
     <title>@ViewData["Title"] — Mentalversagen</title>
     @* SEO-Metadaten: description, canonical, Open Graph, Twitter Card, JSON-LD *@
     @SeoMeta.RenderHead(ViewData, Context, seoTitle, siteUrl)
+    @* Icon-Satz im Akten-Design: Kachel mit weisser M und rotem Balken.
+       favicon.ico enthaelt 16/32/48 px als Rueckfall, favicon.svg ist die
+       scharfe Fassung fuer moderne Browser; die randlosen PNGs decken
+       Startbildschirm (Apple) und Android/PWA ab. *@
+    <link rel="icon" href="~/favicon.ico" sizes="any" asp-append-version="true" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" asp-append-version="true" />
+    <link rel="icon" type="image/png" sizes="32x32" href="~/favicon-32x32.png" asp-append-version="true" />
+    <link rel="icon" type="image/png" sizes="16x16" href="~/favicon-16x16.png" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/apple-touch-icon.png" asp-append-version="true" />
+    <link rel="manifest" href="~/site.webmanifest" asp-append-version="true" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&family=Special+Elite&display=swap" rel="stylesheet" />
